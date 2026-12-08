@@ -1,6 +1,6 @@
-"""fuyuxi 购物袋服务: 内存购物袋的校验与增改.
+"""fuyuxi 购物袋服务: 数据库购物袋的校验与增改.
 
-购物袋为内存存储 (无数据库), 服务重启后清空.
+购物袋存在 SQLite bag_items 表中, 服务重启后仍在.
 非法输入抛 ApiError(400), 由控制器层的统一错误处理转为 JSON.
 作者: Xi (占位)
 日期: 2026-12-08
@@ -8,18 +8,19 @@
 
 import logging
 
+from ..db import get_db
 from ..errors import ApiError
+from ..models import BagItem
 from .looks_service import find_look
 
 logger = logging.getLogger(__name__)
 
-# 内存购物袋: {key: {"look_id": str, "colourway": str, "size": str, "qty": int, ...}}
-_BAG: dict[str, dict] = {}
-
 
 def list_bag() -> list:
-    """返回当前内存购物袋内容."""
-    return list(_BAG.values())
+    """返回数据库中的购物袋内容 (接口形状与原来一致)."""
+    db = get_db()
+    rows = db.execute("SELECT * FROM bag_items ORDER BY id").fetchall()
+    return [BagItem.from_row(row).to_dict() for row in rows]
 
 
 def add_to_bag(payload: dict) -> list:
@@ -27,6 +28,7 @@ def add_to_bag(payload: dict) -> list:
 
     请求体: {"look_id": str, "colourway": str, "size": str, "qty": int}.
     校验 look_id / 尺码 / 数量, 非法输入抛 ApiError(400).
+    同一款、同色、同码合并数量, 写入数据库并提交.
     """
     if not isinstance(payload, dict):
         raise ApiError(400, "Request body must be a JSON object.")
@@ -43,12 +45,32 @@ def add_to_bag(payload: dict) -> list:
     if not isinstance(qty, int) or qty < 1 or qty > 99:
         raise ApiError(400, "qty must be an integer between 1 and 99.")
 
-    key = f"{look_id}|{colourway}|{size}"
-    entry = _BAG.get(key)
-    if entry is None:
-        entry = {"look_id": look_id, "colourway": colourway,
-                 "size": size, "qty": 0, "price_usd": look["price_usd"]}
-        _BAG[key] = entry
-    entry["qty"] += qty
-    logger.info("Bag add: %s x%d", key, qty)
-    return list(_BAG.values())
+    db = get_db()
+    row = db.execute(
+        "SELECT id, qty FROM bag_items"
+        " WHERE look_id = ? AND colourway = ? AND size = ?",
+        (look_id, colourway, size),
+    ).fetchone()
+    if row is None:
+        db.execute(
+            "INSERT INTO bag_items (look_id, colourway, size, qty, price_usd)"
+            " VALUES (?, ?, ?, ?, ?)",
+            (look_id, colourway, size, qty, look["price_usd"]),
+        )
+    else:
+        db.execute(
+            "UPDATE bag_items SET qty = qty + ? WHERE id = ?",
+            (qty, row["id"]),
+        )
+    db.commit()
+    logger.info("Bag add: %s|%s|%s x%d", look_id, colourway, size, qty)
+    return list_bag()
+
+
+def clear_bag() -> list:
+    """清空数据库中的购物袋, 返回空列表 (供测试与管理调用)."""
+    db = get_db()
+    db.execute("DELETE FROM bag_items")
+    db.commit()
+    logger.info("Bag cleared.")
+    return []

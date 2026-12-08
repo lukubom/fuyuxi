@@ -33,7 +33,12 @@ def main() -> None:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
-    config = Config()
+    try:
+        config = Config()
+    except ValueError as exc:
+        # 生产环境未配真实 SECRET_KEY: 拒绝启动, 不输出堆栈.
+        print(f"ERROR: {exc}", file=sys.stderr)
+        sys.exit(2)
     go_proc = ensure_go_media_server(config)
     app = create_app(config)
     try:

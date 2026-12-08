@@ -17,6 +17,10 @@ go/bin/
 bin/
 *.exe
 
+# SQLite 数据库文件 (种子数据会在首次启动时重建, 永不提交)
+*.db
+/data/
+
 # 系统与编辑器
 .DS_Store
 Thumbs.db

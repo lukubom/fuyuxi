@@ -66,7 +66,7 @@ def get_craft_route():
 
 @api_bp.route("/bag", methods=["GET"])
 def get_bag_route():
-    """GET /api/bag: 返回当前内存购物袋内容."""
+    """GET /api/bag: 返回数据库中的购物袋内容 (重启后仍在)."""
     return ok(list_bag())
 
 

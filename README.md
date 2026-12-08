@@ -11,6 +11,7 @@ cd fuyuxi
 
 ```bash
 cp .env.example .env
+python -c "import secrets; print(secrets.token_hex(32))"
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -20,7 +21,13 @@ pip install -r requirements.txt
 
 ```bash
 go -C go build -o ../bin/media-server .
-python3 -m py_compile main.py backend/*.py backend/services/*.py backend/data/*.py
+python3 -m py_compile main.py backend/*.py backend/services/*.py backend/data/*.py backend/tests/*.py
+```
+
+## 测试
+
+```bash
+python -m pytest backend/tests/
 ```
 
 ## 运行
@@ -47,6 +54,9 @@ curl http://127.0.0.1:5000/api/looks
 curl http://127.0.0.1:5000/api/materials
 curl http://127.0.0.1:5000/api/dyes
 curl http://127.0.0.1:5000/api/craft
+curl http://127.0.0.1:5000/api/bag
+curl -X POST http://127.0.0.1:5000/api/bag -H "Content-Type: application/json" -d '{"look_id": "xiangyunsha", "colourway": "Classic", "size": "M", "qty": 1}'
+ls data/
 curl http://127.0.0.1:8081/healthz
 curl -r 0-1023 http://127.0.0.1:8081/home-seg1.mp4 -o /tmp/part.mp4
 ```

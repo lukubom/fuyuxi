@@ -13,6 +13,7 @@ from flask import Flask
 
 from .api import api_bp
 from .config import Config
+from .db import close_db, init_db, seed_db
 from .errors import ApiError, error_response
 from .routes import pages_bp
 
@@ -39,6 +40,18 @@ def create_app(config: Config | None = None) -> Flask:
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
+    app.teardown_appcontext(close_db)
+
+    # 数据库: 建表 + 种子 (表空时才写, 重启不重复).
+    # 密钥值永不记入日志, 只记是否设置.
+    with app.app_context():
+        init_db()
+        if config.db_seed_on_start:
+            seed_db()
+    logger.info(
+        "app ready: env=%s secret_key_set=%s database=%s",
+        config.flask_env, config.secret_key_set, config.database_path,
+    )
 
     @app.errorhandler(ApiError)
     def handle_api_error(error: ApiError):
