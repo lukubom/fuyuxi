@@ -11,6 +11,7 @@ from pathlib import Path
 
 from flask import Flask
 
+from .admin import admin_bp
 from .api import api_bp
 from .config import Config
 from .db import close_db, init_db, seed_db
@@ -40,6 +41,7 @@ def create_app(config: Config | None = None) -> Flask:
 
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
+    app.register_blueprint(admin_bp)
     app.teardown_appcontext(close_db)
 
     # 数据库: 建表 + 种子 (表空时才写, 重启不重复).
@@ -50,7 +52,7 @@ def create_app(config: Config | None = None) -> Flask:
             seed_db()
     logger.info(
         "app ready: env=%s secret_key_set=%s database=%s",
-        config.flask_env, config.secret_key_set, config.database_path,
+        config.flask_env, config.secret_key_set, config.database_label,
     )
 
     @app.errorhandler(ApiError)

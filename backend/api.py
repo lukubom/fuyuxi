@@ -40,9 +40,23 @@ def health():
     return ok(data)
 
 
+@api_bp.route("/contact", methods=["GET"])
+def get_contact_route():
+    """GET /api/contact: 返回 WhatsApp 号码与 Telegram 用户名.
+
+    均来自环境变量 (WHATSAPP_NUMBER / TELEGRAM_USERNAME), 未配置时
+    为空字符串; 前端此时仍显示图标, 链接为占位 "#".
+    """
+    config = current_app.config["FUYUXI_CONFIG"]
+    return ok({
+        "whatsapp_number": config.whatsapp_number,
+        "telegram_username": config.telegram_username,
+    })
+
+
 @api_bp.route("/looks", methods=["GET"])
 def get_looks_route():
-    """GET /api/looks: 返回 4 个造型及其换色、价格、尺码."""
+    """GET /api/looks: 返回已上架的造型及其换色、价格、尺码."""
     return ok(get_looks())
 
 

@@ -5,6 +5,12 @@
 "use strict";
 
 import { $, $all } from "./dom.js";
+import { I18N, getLang } from "./i18n.js";
+
+function t(key) {
+  var dict = I18N[getLang()] || I18N.en;
+  return dict[key] || I18N.en[key] || key;
+}
 
 export function openOverlay(id) { $(id).hidden = false; }
 export function closeOverlay(id) { $(id).hidden = true; }
@@ -21,14 +27,16 @@ export function bindIndexNav() {
   });
 }
 
-/* 搜索框: 回调 onSelectLook(look) / onSelectMaterial() 由调用方注入. */
+/* 搜索: 只读调用方传入的当前快照 (getLooks/getMaterials 每次取最新),
+   按造型名 / 面料 / 换色名 / 描述搜; 无结果时显示明确的空状态. */
 export function bindSearch(getLooks, getMaterials, onSelectLook, onSelectMaterial) {
   $("searchInput").addEventListener("input", function () {
     var q = $("searchInput").value.trim().toLowerCase();
     var box = $("searchResults"); box.innerHTML = "";
     if (!q) { return; }
     getLooks().filter(function (l) {
-      return (l.name + " " + l.material + " " + l.description).toLowerCase().includes(q);
+      var colourways = (l.colourways || []).map(function (cw) { return cw.name; }).join(" ");
+      return (l.name + " " + l.material + " " + colourways + " " + l.description).toLowerCase().includes(q);
     }).forEach(function (l) {
       var btn = document.createElement("button");
       btn.type = "button";
@@ -39,7 +47,7 @@ export function bindSearch(getLooks, getMaterials, onSelectLook, onSelectMateria
       });
       box.appendChild(btn);
     });
-    getMaterials().filter(function (m) { return m.name.toLowerCase().includes(q); }).forEach(function (m) {
+    getMaterials().filter(function (m) { return (m.name + " " + m.description).toLowerCase().includes(q); }).forEach(function (m) {
       var btn = document.createElement("button");
       btn.type = "button";
       btn.textContent = "Material: " + m.name;
@@ -49,5 +57,8 @@ export function bindSearch(getLooks, getMaterials, onSelectLook, onSelectMateria
       });
       box.appendChild(btn);
     });
+    if (!box.children.length) {
+      box.innerHTML = '<p class="status-note">' + t("noResults") + "</p>";
+    }
   });
 }

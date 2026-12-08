@@ -30,6 +30,10 @@
         <button type="button" data-lang="de">Deutsch (de)</button>
       </div>
       <button id="lampBtn" type="button" aria-label="Lights off" title="Lights off">◐</button>
+      <!-- 联系图标: 本地 SVG, <use> 引用使 currentColor 继承本站文字/古铜色;
+           未配置账号时仍显示, 链接为占位 "#", 由 js/main.js 按 /api/contact 更新 -->
+      <a class="contact-link" href="#" data-contact="whatsapp" aria-label="WhatsApp" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-whatsapp.svg"></use></svg></a>
+      <a class="contact-link" href="#" data-contact="telegram" aria-label="Telegram" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-telegram.svg"></use></svg></a>
     </nav>
   </header>
 
@@ -78,32 +82,24 @@
     <!-- ============ The Looks ============ -->
     <section id="looks" class="looks" aria-label="The Looks">
       <h2 data-i18n="theLooks">The Looks</h2>
-      <p class="section-sub" data-i18n="looksSub">Four gowns. One of one, handmade to order.</p>
-      <div id="lookGrid" class="look-grid"><!-- 由 js/render.js 从 /api/looks 或内置数据渲染 --></div>
+      <p class="section-sub" data-i18n="looksSub">One of one, handmade to order.</p>
+      <p id="lookCount" class="look-count" aria-live="polite"></p>
+      <div id="lookGrid" class="look-grid"><!-- 由 js/render.js 从 /api/looks 渲染; 失败显示错误状态, 空数据为空状态 --></div>
     </section>
 
     <!-- ============ Materials ============ -->
     <section id="materials" class="materials" aria-label="Materials">
       <h2 data-i18n="materials">Materials</h2>
       <figure class="fabrics">
-        <img src="assets/material-fabrics.png" alt="Four heritage fabrics: Xiangyunsha, Atlas Silk, Song Brocade, Hualuo">
+        <img src="assets/material-fabrics.png" alt="Heritage fabrics">
       </figure>
-      <div id="materialGrid" class="material-grid"><!-- 由 js 渲染 4 种面料 --></div>
+      <div id="materialGrid" class="material-grid"><!-- 由 js/render.js 从 /api/materials 渲染 --></div>
     </section>
 
     <!-- ============ Scenes ============ -->
     <section id="scenes" class="scenes" aria-label="Scenes">
       <h2 data-i18n="scenes">Scenes</h2>
-      <div class="scene-cards">
-        <article class="scene-card">
-          <img src="assets/look-xiangyunsha.webp" alt="In Motion — Xiangyunsha gown">
-          <h3 data-i18n="inMotion">In Motion</h3>
-        </article>
-        <article class="scene-card">
-          <img src="assets/look-song-brocade.webp" alt="Portrait — Song Brocade gown">
-          <h3 data-i18n="portrait">Portrait</h3>
-        </article>
-      </div>
+      <div id="sceneCards" class="scene-cards"><!-- 由 js/render.js 从 /api/looks 的前两个造型渲染 --></div>
     </section>
 
     <!-- ============ About Us ============ -->
@@ -115,6 +111,10 @@
 
   <footer class="site-footer">
     <p>OBVERSE — <span data-i18n="footerNote">Handmade to order. One of one.</span></p>
+    <p class="footer-contact">
+      <a class="contact-link" href="#" data-contact="whatsapp" aria-label="WhatsApp" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-whatsapp.svg"></use></svg></a>
+      <a class="contact-link" href="#" data-contact="telegram" aria-label="Telegram" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-telegram.svg"></use></svg></a>
+    </p>
   </footer>
 
   <!-- ============ 浮层: Index / Search / Bag / Quick View ============ -->
@@ -126,6 +126,8 @@
       <a href="#scenes" data-nav="scenes" data-i18n="scenes">Scenes</a>
       <a href="#about" data-nav="about" data-i18n="aboutUs">About Us</a>
     </nav>
+    <p class="index-looks-title" data-i18n="indexLooks">Looks</p>
+    <div id="indexLooks" class="index-looks"><!-- 由 js/render.js 从 /api/looks 渲染, 与卡片同一快照 --></div>
   </div>
 
   <div id="searchOverlay" class="overlay" hidden>
@@ -143,7 +145,7 @@
 
   <div id="quickView" class="overlay quick-view" hidden>
     <button type="button" class="overlay-close" data-close="quickView">✕</button>
-    <img id="qvImage" src="assets/look-xiangyunsha.webp" alt="Quick view">
+    <img id="qvImage" alt="Quick view">
     <h2 id="qvName"></h2>
     <p id="qvDesc"></p>
     <p id="qvPrice"></p>

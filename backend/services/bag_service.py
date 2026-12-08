@@ -1,9 +1,9 @@
 """fuyuxi 购物袋服务: 数据库购物袋的校验与增改.
 
-购物袋存在 SQLite bag_items 表中, 服务重启后仍在.
+购物袋存在 MySQL bag_items 表中, 服务重启后仍在.
 非法输入抛 ApiError(400), 由控制器层的统一错误处理转为 JSON.
 作者: Xi (占位)
-日期: 2026-12-08
+日期: 2026-12-09
 """
 
 import logging
@@ -48,18 +48,18 @@ def add_to_bag(payload: dict) -> list:
     db = get_db()
     row = db.execute(
         "SELECT id, qty FROM bag_items"
-        " WHERE look_id = ? AND colourway = ? AND size = ?",
+        " WHERE look_id = %s AND colourway = %s AND size = %s",
         (look_id, colourway, size),
     ).fetchone()
     if row is None:
         db.execute(
             "INSERT INTO bag_items (look_id, colourway, size, qty, price_usd)"
-            " VALUES (?, ?, ?, ?, ?)",
+            " VALUES (%s, %s, %s, %s, %s)",
             (look_id, colourway, size, qty, look["price_usd"]),
         )
     else:
         db.execute(
-            "UPDATE bag_items SET qty = qty + ? WHERE id = ?",
+            "UPDATE bag_items SET qty = qty + %s WHERE id = %s",
             (qty, row["id"]),
         )
     db.commit()

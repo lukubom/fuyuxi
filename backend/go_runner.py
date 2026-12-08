@@ -46,18 +46,21 @@ def _go_binary_is_stale(binary: Path, sources: list[Path]) -> bool:
 def ensure_go_media_server(config: Config) -> subprocess.Popen:
     """必选启动 Go 媒体服务.
 
-    顺序: 检查 go 工具链 -> 按需构建 -> 启动子进程 -> 等健康检查.
+    顺序: 二进制已就绪时直接启动 (不需要 go 工具链, Docker 运行时
+    镜像里只有编好的二进制); 只有需要构建时才检查 go 工具链 ->
+    按需构建 -> 启动子进程 -> 等健康检查.
     """
-    go_tool = shutil.which("go")
-    if go_tool is None:
-        raise _fail("Go toolchain not found. Install Go 1.21+ (https://go.dev/dl/) and retry.")
     binary = PROJECT_ROOT / config.go_media_bin
     go_sources = (
         sorted(GO_CMD_DIR.glob("*.go"))
         + sorted(GO_INTERNAL_DIR.glob("*.go"))
         + [GO_MOD_FILE]
     )
-    if config.go_build_on_start and _go_binary_is_stale(binary, go_sources):
+    needs_build = config.go_build_on_start and _go_binary_is_stale(binary, go_sources)
+    if needs_build:
+        go_tool = shutil.which("go")
+        if go_tool is None:
+            raise _fail("Go toolchain not found. Install Go 1.21+ (https://go.dev/dl/) and retry.")
         logger.info(
             "Building Go media server: go build -o %s ./cmd/media-server (in repo root)",
             binary,

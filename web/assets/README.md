@@ -17,6 +17,8 @@
 | look-atlas-emerald-ikat.webp | Atlas 换色 Emerald Ikat | 同上 |
 | look-song-antique-gold.webp | 宋锦换色 Antique Gold | 同上 |
 | look-hualuo-champagne-gold.webp | 花罗换色 Champagne Gold | 同上 |
+| icon-whatsapp.svg | WhatsApp 线性图标 (气泡 + 电话, currentColor 单色) | 页眉/页脚联系图标 (`<use href="assets/icon-whatsapp.svg">`) |
+| icon-telegram.svg | Telegram 线性图标 (纸飞机, currentColor 单色) | 页眉/页脚联系图标 (`<use href="assets/icon-telegram.svg">`) |
 | material-fabrics.png | 4 联面料图 (香云纱 / Atlas / 宋锦 / 花罗) | web/index.html Materials 区 |
 | natural-dyes.png | 天然染料平铺图 (靛蓝、茜草、栀子等) | 备用素材, 供 Made by Hand 染料环参考 |
 

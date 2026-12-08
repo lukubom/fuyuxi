@@ -1,7 +1,9 @@
-# fuyuxi Python 依赖 (Flask 后端)
+# fuyuxi Python 依赖 (Flask 后端 + MySQL)
 Flask>=3.0
 python-dotenv>=1.0
-# 测试依赖 (数据库用 Python 标准库 sqlite3, 不另加依赖)
+# MySQL 驱动 (8.4.0 已在 PyPI 验证存在, 锁定 8.x 大版本)
+mysql-connector-python>=8.4.0,<9.0
+# 测试依赖
 pytest>=8.0
 # 生产部署可选: gunicorn
 # gunicorn>=21.0

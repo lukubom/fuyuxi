@@ -3,13 +3,15 @@
 所有可调参数都从环境变量读取, 代码中不写任何真实密钥.
 命名常量集中在此, 不使用魔法数字.
 Go 媒体服务为必选后端组件, 不可关闭.
+数据库为 MySQL 8 (mysql-connector-python).
 作者: Xi (占位)
-日期: 2026-12-08
+日期: 2026-12-09
 """
 
 import logging
 import os
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +23,13 @@ DEFAULT_PORT = 5000
 DEFAULT_GO_MEDIA_PORT = 8081
 DEFAULT_GO_MEDIA_BIN = "bin/media-server"
 DEFAULT_MEDIA_DIR = "web/assets"
-DEFAULT_DATABASE_URL = "sqlite:///instance/fuyuxi.db"
+# MySQL 默认连接 (Docker 内服务名 mysql, 见 docker-compose.yml).
+# 未设置 DATABASE_URL 时, 按 MYSQL_* 拼出连接串; DATABASE_URL 优先.
+DEFAULT_MYSQL_HOST = "mysql"
+DEFAULT_MYSQL_PORT = 3306
+DEFAULT_MYSQL_DATABASE = "fuyuxi"
+DEFAULT_MYSQL_USER = "fuyuxi"
+DEFAULT_MYSQL_PASSWORD = "change-me"
 # 开发环境缺省密钥 (仅开发可用, 生产环境遇到即拒绝启动).
 DEV_SECRET_KEY = "dev-only-change-me"
 # 历史占位值: 一旦在生产环境出现, 同样拒绝启动.
@@ -31,6 +39,12 @@ PLACEHOLDER_SECRET_KEYS = frozenset({
 })
 REQUEST_TIMEOUT_SECONDS = 30
 GO_HEALTH_TIMEOUT_SECONDS = 2
+# 管理后台上传限制: 只允许图片, 单文件上限 10 MB.
+ADMIN_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
+ADMIN_UPLOAD_EXTENSIONS = frozenset({"webp", "jpg", "jpeg", "png"})
+ADMIN_UPLOAD_DIR = "web/assets/uploads"
+# 造型 slug 只允许小写字母、数字与连字符.
+LOOK_SLUG_PATTERN = r"^[a-z0-9][a-z0-9-]{0,62}$"
 
 
 def _get_bool(name: str, default: bool) -> bool:
@@ -49,24 +63,42 @@ def _get_int(name: str, default: int) -> int:
         return default
 
 
-def _resolve_database_path(database_url: str):
-    """把 DATABASE_URL 解析为 SQLite 文件路径.
+def _parse_mysql_url(database_url: str) -> dict:
+    """把 mysql://user:password@host:port/db 解析为连接参数.
 
-    sqlite:///instance/fuyuxi.db -> 项目根目录下的 instance/fuyuxi.db.
-    sqlite:////abs/path.db -> 绝对路径. sqlite:///:memory: -> 内存库.
-    只记录路径本身, 不记录任何密钥.
+    只返回连接参数, 不记录密码. 非 mysql 协议时抛 ValueError.
     """
-    if database_url in ("sqlite:///:memory:", "sqlite://"):
-        return ":memory:"
-    if database_url.startswith("sqlite:///"):
-        raw = database_url[len("sqlite:///"):]
-        path = Path(raw)
-        if not path.is_absolute():
-            path = PROJECT_ROOT / path
-        return path
-    raise ValueError(
-        "DATABASE_URL must start with sqlite:/// "
-        f"(got scheme of {database_url.split(':', 1)[0]!r})."
+    parsed = urlparse(database_url)
+    if parsed.scheme != "mysql":
+        raise ValueError(
+            "DATABASE_URL must start with mysql:// "
+            f"(got scheme {parsed.scheme!r})."
+        )
+    if not parsed.hostname or not parsed.path or parsed.path == "/":
+        raise ValueError(
+            "DATABASE_URL must be mysql://user:password@host:port/database."
+        )
+    return {
+        "host": parsed.hostname,
+        "port": parsed.port or DEFAULT_MYSQL_PORT,
+        "user": unquote(parsed.username or DEFAULT_MYSQL_USER),
+        "password": unquote(parsed.password or ""),
+        "database": parsed.path.lstrip("/"),
+    }
+
+
+def _build_database_url_from_parts() -> str:
+    """未设置 DATABASE_URL 时, 按 MYSQL_* 环境变量拼出连接串."""
+    from urllib.parse import quote
+
+    host = os.getenv("MYSQL_HOST", DEFAULT_MYSQL_HOST)
+    port = _get_int("MYSQL_PORT", DEFAULT_MYSQL_PORT)
+    database = os.getenv("MYSQL_DATABASE", DEFAULT_MYSQL_DATABASE)
+    user = os.getenv("MYSQL_USER", DEFAULT_MYSQL_USER)
+    password = os.getenv("MYSQL_PASSWORD", DEFAULT_MYSQL_PASSWORD)
+    return (
+        f"mysql://{quote(user, safe='')}:{quote(password, safe='')}"
+        f"@{host}:{port}/{database}"
     )
 
 
@@ -76,6 +108,11 @@ class Config:
     SECRET_KEY 规则:
     - 生产环境 (FLASK_ENV=production) 未设置或为占位值时直接抛错拒绝启动.
     - 开发环境未设置时用开发缺省值并记一条警告, 密钥值永不记入日志.
+    DATABASE_URL 规则:
+    - 设置时优先使用, 必须是 mysql:// 协议.
+    - 未设置时按 MYSQL_HOST / MYSQL_PORT / MYSQL_DATABASE /
+      MYSQL_USER / MYSQL_PASSWORD 拼出 (默认 host=mysql, 即 Docker 内
+      的 MySQL 服务名, 本地手动跑时把 MYSQL_HOST 改为 127.0.0.1).
     """
 
     def __init__(self) -> None:
@@ -101,11 +138,17 @@ class Config:
             )
         self.secret_key: str = secret_key
         self.secret_key_set: bool = os.getenv("SECRET_KEY") not in (None, "")
-        self.database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
-        self.database_path = _resolve_database_path(self.database_url)
-        if self.database_path != ":memory:":
-            # Flask 约定: SQLite 文件放 instance/ 目录, 启动时建目录.
-            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
+        database_url = os.getenv("DATABASE_URL")
+        if database_url is None or database_url == "":
+            database_url = _build_database_url_from_parts()
+        self.database_url: str = database_url
+        # 解析出的连接参数 (密码只存在内存里, 永不记入日志).
+        self.mysql_params: dict = _parse_mysql_url(self.database_url)
+        # 日志用标签: 只含主机、端口与库名, 不含用户名与密码.
+        self.database_label: str = (
+            f"{self.mysql_params['host']}:{self.mysql_params['port']}"
+            f"/{self.mysql_params['database']}"
+        )
         self.db_seed_on_start: bool = _get_bool("DB_SEED_ON_START", True)
         self.host: str = os.getenv("HOST", DEFAULT_HOST)
         self.port: int = _get_int("PORT", DEFAULT_PORT)
@@ -115,11 +158,22 @@ class Config:
         self.go_build_on_start: bool = _get_bool("GO_BUILD_ON_START", True)
         self.media_dir: str = os.getenv("MEDIA_DIR", DEFAULT_MEDIA_DIR)
         self.go_media_dir: str = os.getenv("GO_MEDIA_DIR", DEFAULT_MEDIA_DIR)
+        # 联系方式 (前端页眉/页脚图标用): 未配置时为空字符串,
+        # 图标仍显示, 链接为占位 "#". 代码中不写任何真实号码/用户名.
+        self.whatsapp_number: str = os.getenv("WHATSAPP_NUMBER", "").strip()
+        self.telegram_username: str = os.getenv("TELEGRAM_USERNAME", "").strip()
+        # 管理员账号: 只从环境变量读, 永不写进代码或数据库.
+        # 未配置 (空) 时登录永远失败, 后台不可用.
+        self.admin_username: str = os.getenv("ADMIN_USERNAME", "").strip()
+        self.admin_password: str = os.getenv("ADMIN_PASSWORD", "")
+        self.admin_configured: bool = bool(
+            self.admin_username and self.admin_password)
         # 只记是否设置, 永不记密钥值.
         logger.info(
-            "config loaded: env=%s secret_key_set=%s database_url_set=%s",
-            self.flask_env, self.secret_key_set,
-            os.getenv("DATABASE_URL") is not None,
+            "config loaded: env=%s secret_key_set=%s database=%s"
+            " admin_configured=%s",
+            self.flask_env, self.secret_key_set, self.database_label,
+            self.admin_configured,
         )
 
     @property

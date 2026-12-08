@@ -16,9 +16,11 @@ build/
 bin/
 *.exe
 
-# SQLite 数据库文件 (Flask instance/ 目录, 种子数据会在首次启动时重建, 永不提交)
-*.db
-/instance/
+# 本地 MySQL 数据目录 (仅手动跑 MySQL 时用; Docker 用命名卷 mysql_data)
+mysql_data/
+
+# 管理后台上传的图片 (运行时数据, 不进 Git; 部署时需自行备份 web/assets/uploads/)
+web/assets/uploads/
 
 # 系统与编辑器
 .DS_Store

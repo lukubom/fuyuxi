@@ -1,0 +1,15 @@
+# Docker 构建上下文排除项 (尤其注意: 真实 .env 绝不进镜像)
+.env
+.env.local
+.git/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.log
+bin/
+mysql_data/
+web/assets/uploads/  # 管理后台上传图是运行时数据，不进镜像
+.vscode/
+.idea/
+.DS_Store

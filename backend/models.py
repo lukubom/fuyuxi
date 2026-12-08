@@ -1,7 +1,7 @@
 """fuyuxi 数据模型 (薄 dataclass, 只做行 <-> 字典转换).
 
 to_dict() 与现有 /api/* 接口的 JSON 形状完全一致, 不增不减字段.
-购物袋条目在库里有 id 与 created_at, 但接口形状与原来一致,
+购物袋条目在库里有 id、created_at 与 updated_at, 但接口形状与原来一致,
 to_dict() 只返回原来那 5 个字段.
 作者: Xi (占位)
 日期: 2026-12-08
@@ -117,7 +117,8 @@ class CraftStep:
 
 @dataclass
 class BagItem:
-    """购物袋条目: 库里有 id 与 created_at, 接口只返回原来 5 个字段."""
+    """购物袋条目: 库里有 id、created_at 与 updated_at,
+    接口只返回原来 5 个字段."""
 
     look_id: str
     colourway: str

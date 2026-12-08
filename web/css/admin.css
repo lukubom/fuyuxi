@@ -1,0 +1,141 @@
+/* OBVERSE 管理后台: 企业/B2B 风格, 干净克制, 只做商品管理.
+   配色: 纸白底 + 墨色字 + 一条深青 accent, 无装饰. */
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f7f7f5;
+  color: #1c1c1a;
+  font: 14px/1.6 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+a { color: #14524a; }
+code { background: #ececea; padding: 1px 5px; border-radius: 3px; font-size: 12px; }
+
+/* 顶栏 */
+.admin-topbar { background: #1c1c1a; color: #f7f7f5; }
+.admin-topbar-inner {
+  max-width: 1080px; margin: 0 auto; padding: 12px 20px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.admin-brand { color: #f7f7f5; text-decoration: none; font-weight: 600; letter-spacing: .04em; }
+.admin-nav { display: flex; gap: 18px; }
+.admin-nav a { color: #cfcfc9; text-decoration: none; }
+.admin-nav a:hover { color: #fff; }
+
+/* 主体 */
+.admin-main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
+.admin-view[hidden] { display: none; }
+.admin-pagehead {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 16px; margin-bottom: 20px;
+}
+.admin-pagehead h1 { font-size: 20px; margin: 0; }
+.admin-muted { color: #6f6f68; font-size: 13px; }
+.admin-block { margin-top: 36px; padding-top: 24px; border-top: 1px solid #ddd; }
+.admin-block h2, .admin-form h2 { font-size: 16px; margin: 0 0 14px; }
+.admin-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+/* 按钮 */
+.admin-btn {
+  display: inline-block; padding: 7px 16px; border: 1px solid #b9b9b2;
+  border-radius: 4px; background: #fff; color: #1c1c1a; cursor: pointer;
+  font: inherit; text-decoration: none;
+}
+.admin-btn:hover { border-color: #1c1c1a; }
+.admin-btn-primary { background: #14524a; border-color: #14524a; color: #fff; }
+.admin-btn-primary:hover { background: #0e3d37; border-color: #0e3d37; }
+.admin-btn-danger { color: #a02c22; border-color: #d8a49e; }
+.admin-btn-danger:hover { border-color: #a02c22; }
+.admin-btn:disabled { opacity: .5; cursor: default; }
+
+/* 表格 */
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; }
+.admin-table th, .admin-table td {
+  padding: 10px 12px; border-bottom: 1px solid #e4e4e0; text-align: left;
+  vertical-align: middle;
+}
+.admin-table th { background: #efefec; font-size: 12px; color: #55554f; font-weight: 600; }
+.admin-table tr:hover td { background: #fafaf8; }
+.admin-status { display: inline-block; padding: 2px 8px; border-radius: 3px; font-size: 12px; }
+.admin-status-published { background: #e2efe9; color: #14524a; }
+.admin-status-draft { background: #f0e8d8; color: #7a5b12; }
+.admin-row-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.admin-row-actions button, .admin-row-actions a {
+  background: none; border: none; padding: 0; color: #14524a; cursor: pointer;
+  font: inherit; text-decoration: underline; text-underline-offset: 2px;
+}
+.admin-row-actions .admin-link-danger { color: #a02c22; }
+
+/* 表单 */
+.admin-form { background: #fff; border: 1px solid #e4e4e0; border-radius: 6px; padding: 20px; margin-bottom: 20px; }
+.admin-form label { display: block; margin-bottom: 14px; font-weight: 600; font-size: 13px; }
+.admin-form input, .admin-form select, .admin-form textarea {
+  display: block; width: 100%; margin-top: 5px; padding: 8px 10px;
+  border: 1px solid #c9c9c2; border-radius: 4px; font: inherit; background: #fff;
+}
+.admin-form input:focus, .admin-form select:focus, .admin-form textarea:focus {
+  outline: 2px solid #14524a; outline-offset: 0; border-color: #14524a;
+}
+.admin-form-inline { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.admin-form-inline label, .admin-form-inline input { margin-bottom: 0; }
+.admin-form-inline input { width: auto; flex: 1; min-width: 160px; }
+.admin-check { display: flex !important; align-items: center; gap: 8px; font-weight: 400 !important; }
+.admin-check input { width: auto !important; margin: 0 !important; }
+.admin-upload-row { display: flex; gap: 10px; align-items: center; }
+.admin-upload-row input[type="file"] { width: auto; flex: none; border: none; padding: 0; }
+.admin-upload-row input[name="image"] { flex: 1; }
+
+/* 新建类型二选一 */
+.admin-typechoice { display: flex; gap: 10px; margin-bottom: 20px; }
+.admin-type-btn {
+  flex: 1; padding: 14px; border: 1px solid #b9b9b2; border-radius: 6px;
+  background: #fff; cursor: pointer; font: inherit; font-weight: 600;
+}
+.admin-type-btn[aria-pressed="true"] { background: #14524a; border-color: #14524a; color: #fff; }
+
+/* 列表 */
+.admin-list { list-style: none; margin: 0 0 14px; padding: 0; }
+.admin-list li {
+  display: flex; gap: 12px; align-items: center; padding: 8px 0;
+  border-bottom: 1px solid #eee;
+}
+.admin-list li img { width: 48px; height: 48px; object-fit: cover; border-radius: 4px; }
+.admin-list li .admin-list-name { font-weight: 600; }
+.admin-list li .admin-list-path { color: #6f6f68; font-size: 12px; word-break: break-all; }
+.admin-list li button { margin-left: auto; }
+
+/* 提示 */
+.admin-notice {
+  padding: 10px 14px; border-radius: 4px; margin: 0 0 20px;
+  background: #e2efe9; color: #14524a; border: 1px solid #bcd8cb;
+}
+.admin-notice.admin-notice-error { background: #fbe9e6; color: #a02c22; border-color: #eec5bf; }
+.admin-error { color: #a02c22; }
+
+/* 登录页 */
+.admin-login-body { display: flex; align-items: center; justify-content: center; min-height: 100vh; }
+.admin-login { width: 360px; max-width: calc(100vw - 40px); background: #fff; border: 1px solid #e4e4e0; border-radius: 8px; padding: 32px; }
+.admin-login h1 { font-size: 18px; margin: 0 0 4px; }
+.admin-login-sub { color: #6f6f68; margin: 0 0 20px; }
+
+/* 圈选区域 (canvas 盖在照片上) */
+.tagger { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+.tagger-stage { position: relative; flex: 1 1 480px; max-width: 640px; }
+.tagger-stage img { display: block; width: 100%; height: auto; background: #e9e9e6; }
+.tagger-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.tagger-side { flex: 1 1 240px; min-width: 240px; }
+.tagger-side h3 { font-size: 14px; margin: 0 0 10px; }
+.tagger-side label { display: block; margin-bottom: 10px; font-weight: 600; font-size: 13px; }
+.tagger-side input, .tagger-side textarea {
+  display: block; width: 100%; margin-top: 4px; padding: 7px 9px;
+  border: 1px solid #c9c9c2; border-radius: 4px; font: inherit;
+}
+.tagger-regions { list-style: none; margin: 0 0 12px; padding: 0; }
+.tagger-regions li {
+  padding: 7px 10px; border: 1px solid #ddd; border-radius: 4px;
+  margin-bottom: 6px; cursor: pointer; font-size: 13px;
+}
+.tagger-regions li[aria-selected="true"] { border-color: #14524a; background: #eef5f2; }
+.tagger-empty { color: #6f6f68; font-size: 13px; }

@@ -32,6 +32,19 @@ body.home-fs .site-header { transform: translateY(-100%); }
   padding: 6px 8px;
 }
 .header-actions button:hover { color: var(--gold); }
+/* ---------- 联系图标 (WhatsApp / Telegram, 本地 SVG, currentColor 继承文字色) ---------- */
+.contact-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.contact-link:hover { color: var(--gold); }
+.contact-icon { width: 20px; height: 20px; display: block; }
+.footer-contact { margin: 12px 0 0; display: flex; gap: 4px; justify-content: center; }
+.site-footer .contact-link { color: var(--muted); padding: 4px 6px; }
+.site-footer .contact-link:hover { color: var(--gold); }
 .lang-menu {
   position: absolute;
   top: calc(var(--header-height) - 8px);
@@ -66,6 +79,19 @@ body.home-fs .site-header { transform: translateY(-100%); }
 }
 .index-nav { display: flex; flex-direction: column; gap: 18px; font-size: 1.5rem; }
 .index-nav a { color: var(--indigo); text-decoration: none; letter-spacing: 0.1em; }
+.index-looks-title { font-size: 1.5rem; color: var(--indigo); letter-spacing: 0.1em; margin: 32px 0 12px; }
+.index-looks { display: flex; flex-direction: column; gap: 10px; max-width: 560px; }
+.index-looks button {
+  text-align: left;
+  font: inherit;
+  background: #fff;
+  border: 1px solid rgba(176, 141, 87, 0.35);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--indigo);
+}
+.bag-row.unavailable { color: var(--muted); }
 #searchInput {
   width: 100%;
   max-width: 560px;
@@ -104,6 +130,8 @@ body.home-fs .site-header { transform: translateY(-100%); }
 /* ---------- 深色 (关灯) ---------- */
 body.lights-off { background: var(--indigo-deep); color: #e8e2d4; }
 body.lights-off .site-header { background: rgba(18, 23, 46, 0.92); }
+body.lights-off .contact-link { color: #e8e2d4; }
+body.lights-off .site-footer .contact-link { color: #b9b2a4; }
 body.lights-off .wordmark, body.lights-off h2, body.lights-off .index-nav a { color: #e8e2d4; }
 body.lights-off .look-card, body.lights-off .material-card, body.lights-off .scene-card { background: #1e2542; }
 body.lights-off .overlay { background: rgba(18, 23, 46, 0.97); color: #e8e2d4; }

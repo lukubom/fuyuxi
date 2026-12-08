@@ -3,7 +3,9 @@
 # 用法: ./scripts/setup.sh            检查每一项依赖, 缺失的就安装
 #       ./scripts/setup.sh --check    只检查不安装, 缺失时退出码为 1
 # 规则: 有就用, 没有就装; 任何一步失败都直接退出并报出失败的步骤名.
-# Windows 请用 scripts\setup.bat.
+# 首选部署方式是 Docker: cp .env.example .env 后 docker compose up -d
+# (见 README.md); 本脚本负责无 Docker 时的手动本地环境 (Python + Go
+# + 虚拟环境 + .env), MySQL 8 需自备 (见 docs/environment.md).
 set -uo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,6 +32,13 @@ apt_install() { sudo apt-get update -qq && sudo apt-get install -y "$@"; }
 ver_ge() {
   [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]
 }
+
+# ---------- 0. Docker (首选部署方式, 有则提示, 没有也不失败) ----------
+if command -v docker >/dev/null 2>&1 && docker compose version >/dev/null 2>&1; then
+  step_ok "docker $(docker --version | awk '{print $3}' | tr -d ',') + compose (首选: docker compose up -d)"
+else
+  step_missing "docker 未找到, 走手动本地环境 (Python + Go + 自备 MySQL 8)"
+fi
 
 # ---------- 1. Git (克隆用; 已在仓库里运行时也照常检查) ----------
 if command -v git >/dev/null 2>&1; then
@@ -160,6 +169,6 @@ fi
 if [ "$CHECK_ONLY" = 1 ]; then
   echo "环境检查通过: 全部依赖齐全."
 else
-  echo "环境就绪. 下一步: 激活虚拟环境 (source .venv/bin/activate), 再按 README.md 运行: python main.py"
+  echo "环境就绪. 首选 Docker: 填好 .env 后 docker compose up -d --build; 本地跑则激活虚拟环境 (source .venv/bin/activate), 再按 README.md 运行: python main.py (需自备 MySQL 8, MYSQL_HOST=127.0.0.1)"
 fi
 exit 0

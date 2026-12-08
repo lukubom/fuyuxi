@@ -2,26 +2,50 @@
 
 先装环境，再跑项目。一个命令就够：有就用，没有就装。
 
-## 一个命令
+## 一个命令 (Docker, 首选)
 
 ```bash
-# Ubuntu / macOS:
+cp .env.example .env
+# 填 .env: SECRET_KEY 换成随机长字符串, MYSQL_PASSWORD 与
+# MYSQL_ROOT_PASSWORD 换成真实密码. DATABASE_URL 默认是注释掉的,
+# 留空/注释时自动按 MYSQL_* 拼出连接, 不用填; 只有需要自定义连接
+# (如连另一台 MySQL) 时才取消注释, 且密码须与 MYSQL_PASSWORD 一致.
+docker compose up -d --build
+```
+
+只检查不安装：
+
+```bash
+docker compose config
+./scripts/setup.sh --check
+```
+
+`docker compose up -d` 会起两个容器: `app` (Flask + Go 媒体服务)
+和 `mysql` (MySQL 8, 数据存在命名卷 `mysql_data`, 只在内部网络
+供 app 访问, 不映射宿主机端口)。首次启动自动建库建表播种。
+查看状态与日志：
+
+```bash
+docker compose ps
+docker compose logs -f app
+docker compose logs -f mysql
+```
+
+## 本地一个命令 (无 Docker 时备用)
+
+```bash
 ./scripts/setup.sh
-# Windows:
-scripts\setup.bat
 ```
 
 只检查不安装：
 
 ```bash
 ./scripts/setup.sh --check
-scripts\setup.bat --check
 ```
 
 脚本按顺序检查 git、Python、Go、虚拟环境、`.env`，缺失的就安装，
 每一步打印 `[OK]` / `[INSTALLED]` / `[FAILED]`，失败直接退出并报出步骤名。
-Windows 上 Python 和 Go 没有可靠的静默安装，缺失时脚本只给官方下载地址，
-手动装完重跑即可。
+本地跑还需要一台 MySQL 8 (见下表)，脚本不装数据库。
 
 ## 前端效果要什么
 
@@ -41,12 +65,12 @@ Windows 上 Python 和 Go 没有可靠的静默安装，缺失时脚本只给官
 
 | 效果 | 需要什么 |
 | --- | --- |
-| 页面 + 接口（`/`、`/api/looks`、`/api/bag` 等） | Python 3.9+ + Flask（`requirements.txt`，见下） |
-| 影片断点续播、缓存（Range、Cache-Control） | Go 1.21+ 媒体服务，必选，没有 Go 时 `main.py` 直接退出码 2 |
-| 购物袋重启不丢 | SQLite 文件 `instance/fuyuxi.db`，Python 标准库 `sqlite3`，不用装数据库服务器，首次启动自动建表播种 |
-| 密钥、数据库地址等敏感信息 | 全部走 `.env`（`SECRET_KEY`、`DATABASE_URL`），代码里没有真实密钥；生产环境没配 `SECRET_KEY` 时拒绝启动 |
+| 页面 + 接口（`/`、`/api/looks`、`/api/bag` 等） | Docker 首选: `docker compose up -d` (镜像里已有 Python 3.12 + Flask)；本地: Python 3.9+ + Flask（`requirements.txt`，见下） |
+| 影片断点续播、缓存（Range、Cache-Control） | Go 1.21+ 媒体服务，必选，没有 Go 时 `main.py` 直接退出码 2；Docker 镜像在构建阶段已编好二进制，运行时不需要 go 工具链 |
+| 购物袋重启不丢 | MySQL 8 数据库 `fuyuxi` (Docker 里是 `mysql` 服务 + `mysql_data` 卷；本地需自备 MySQL 8, `MYSQL_HOST=127.0.0.1`), 首次启动自动建表播种 |
+| 密钥、数据库地址等敏感信息 | 全部走 `.env`（`SECRET_KEY`、`MYSQL_*`，以及仅在自定义连接时才取消注释的 `DATABASE_URL`），代码里没有真实密钥；生产环境没配 `SECRET_KEY` 时拒绝启动 |
 
-Python 包只有 `requirements.txt` 里的三项：`Flask>=3.0`、`python-dotenv>=1.0`、`pytest>=8.0`（`gunicorn` 是注释掉的可选项）。
+Python 包只有 `requirements.txt` 里的四项：`Flask>=3.0`、`python-dotenv>=1.0`、`mysql-connector-python>=8.4.0,<9.0`、`pytest>=8.0`（`gunicorn` 是注释掉的可选项）。
 Go 没有外部依赖，`go.mod` 里没有任何 `require`，只用标准库。
 
 ## 装不上时手动装（备用）
@@ -57,20 +81,37 @@ Go 没有外部依赖，`go.mod` 里没有任何 `require`，只用标准库。
 git clone https://github.com/lukubom/fuyuxi.git
 cd fuyuxi
 # 1. Git：https://git-scm.com/downloads
-# 2. Python 3.9+：https://www.python.org/downloads/（Windows 装时勾选 Add Python to PATH）
+# 2. Python 3.9+：https://www.python.org/downloads/
 #    Ubuntu：sudo apt install -y python3 python3-venv python3-pip
 # 3. Go 1.21+：https://go.dev/dl/
 #    Ubuntu：下载 go1.21.13.linux-amd64.tar.gz，解到 /usr/local/go，把 /usr/local/go/bin 加进 PATH
-# 4. Python 依赖：
+# 4. MySQL 8：Ubuntu 上 sudo apt install -y mysql-server, 建库建用户:
+#    sudo mysql -e "CREATE DATABASE fuyuxi CHARACTER SET utf8mb4;
+#      CREATE USER 'fuyuxi'@'localhost' IDENTIFIED BY '你的密码';
+#      GRANT ALL ON fuyuxi.* TO 'fuyuxi'@'localhost';"
+#    再把 .env 里的 MYSQL_HOST 改为 127.0.0.1, MYSQL_PASSWORD 改为同一密码
+# 5. Python 依赖：
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-# 5. Go 构建验证：
+# 6. Go 构建验证：
 go build -o bin/media-server ./cmd/media-server
+# 7. 启动：
+python main.py
+```
+
+## 测试
+
+```bash
+# 需要一台可达的 MySQL (Docker: docker compose up -d mysql 即可):
+TEST_DATABASE_URL=mysql://user:password@127.0.0.1:3306/fuyuxi_test python3 -m pytest backend/tests/test_api.py -v
+# 没配 MySQL 或连不上时测试自动 SKIP, 不会失败也不会回退到别的数据库.
 ```
 
 ## 常见问题
 
-1. **启动直接退出码 2，报 Go 找不到。** `go version` 没输出就是 Go 没装好或没加进 PATH，重跑 `./scripts/setup.sh`，或按上面第 3 步手动装。
+1. **启动直接退出码 2，报 Go 找不到。** `go version` 没输出就是 Go 没装好或没加进 PATH，重跑 `./scripts/setup.sh`，或按上面第 3 步手动装。Docker 方式不受此影响（构建阶段已编好）。
 2. **报 `ModuleNotFoundError: No module named 'flask'`。** 虚拟环境没激活，先 `source .venv/bin/activate`，再 `pip install -r requirements.txt`。
 3. **Ubuntu 上 `pip install` 报 `externally-managed-environment`。** 系统 pip 不允许往系统里装包，必须先建虚拟环境并激活，再装。
+4. **app 容器报连不上 MySQL (`Can't connect to MySQL server on 'mysql'` 或 `Access denied`)。** 先看 `docker compose ps` 里 mysql 是否 healthy (`docker compose logs mysql`)；`docker compose up -d` 会等 healthy 才起 app。仍失败先查两点：(1) `.env` 里 `DATABASE_URL` 如果取消了注释, 它的密码须与 `MYSQL_PASSWORD` 一致, 否则改回注释掉 (默认走 `MYSQL_*` 拼出)；(2) `MYSQL_PASSWORD` 须与 mysql 容器首次启动时用的密码一致——容器第一次建好后改 `.env` 里的密码不会生效 (密码已写进 `mysql_data` 卷), 要么改回原来的密码, 要么 `docker compose down -v` 清卷重建 (购物袋数据会丢)。改完后 `docker compose up -d --force-recreate app`。
+5. **想彻底清库重建。** `docker compose down -v` 删掉 `mysql_data` 卷，下次启动自动重建并重新播种（购物袋数据会丢）。

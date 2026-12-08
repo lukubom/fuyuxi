@@ -1,6 +1,17 @@
 /* OBVERSE 前端样式: looks.css — The Looks / Materials / Scenes / About. */
 
 /* ---------- The Looks / Materials / Scenes ---------- */
+.look-count { text-align: center; color: var(--muted); margin: 4px 0 0; font-size: 0.9rem; }
+.status-note { color: var(--muted); text-align: center; padding: 24px 0; }
+.status-note button {
+  cursor: pointer;
+  font: inherit;
+  border: 1px solid var(--gold);
+  background: none;
+  border-radius: 999px;
+  padding: 4px 14px;
+  color: var(--indigo);
+}
 .look-grid, .material-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));

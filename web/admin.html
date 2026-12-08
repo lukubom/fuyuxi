@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>管理后台 — OBVERSE</title>
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body>
+<header class="admin-topbar">
+  <div class="admin-topbar-inner">
+    <a class="admin-brand" href="/admin">OBVERSE · 管理后台</a>
+    <nav class="admin-nav">
+      <a href="/admin">商品</a>
+      <a href="/admin/products/new">新建</a>
+      <a href="/" target="_blank" rel="noopener">查看网站</a>
+      <a href="/admin/logout">退出</a>
+    </nav>
+  </div>
+</header>
+<main class="admin-main">
+  <p id="notice" class="admin-notice" hidden></p>
+
+  <!-- 商品列表 -->
+  <section id="view-list" class="admin-view" hidden>
+    <div class="admin-pagehead">
+      <h1>商品</h1>
+      <div class="admin-actions">
+        <a class="admin-btn" href="/admin/products/new?type=colourway">新建配色</a>
+        <a class="admin-btn admin-btn-primary" href="/admin/products/new?type=look">新建款型</a>
+      </div>
+    </div>
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>造型</th><th>季节</th><th>价格 (USD)</th><th>状态</th>
+          <th>配色</th><th>区域</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody id="looks-body"></tbody>
+    </table>
+    <p id="looks-empty" class="admin-muted" hidden>暂无造型, 先新建一个款型。</p>
+  </section>
+
+  <!-- 新建: 二选一 -->
+  <section id="view-new" class="admin-view" hidden>
+    <div class="admin-pagehead">
+      <h1>新建</h1>
+      <a class="admin-btn" href="/admin">返回列表</a>
+    </div>
+    <div class="admin-typechoice" role="tablist">
+      <button type="button" id="type-look-btn" class="admin-type-btn">全新款型</button>
+      <button type="button" id="type-colourway-btn" class="admin-type-btn">新配色</button>
+    </div>
+
+    <form id="form-new-look" class="admin-form" hidden>
+      <h2>全新款型</h2>
+      <label>造型 slug (英文, 用于 URL, 如 xiangyunsha)
+        <input name="id" required pattern="[a-z0-9][a-z0-9-]*" maxlength="64">
+      </label>
+      <label>名称 <input name="name" required maxlength="255"></label>
+      <label>主面料 <input name="material" required maxlength="255"></label>
+      <label>季节 <input name="season" required maxlength="32" value="SS27"></label>
+      <label>价格 (USD, 整数) <input name="price_usd" type="number" min="0" max="999999" required value="0"></label>
+      <label>展示顺序 <input name="sort_order" type="number" min="-9999" max="9999" value="0"></label>
+      <label>描述 <textarea name="description" required rows="3"></textarea></label>
+      <label>主图
+        <span class="admin-upload-row">
+          <input type="file" id="new-look-file" accept=".webp,.jpg,.jpeg,.png">
+          <input name="image" id="new-look-image" required maxlength="512"
+                 placeholder="先上传图片, 或填 assets/... 路径">
+        </span>
+      </label>
+      <label class="admin-check"><input type="checkbox" id="new-look-publish"> 保存后直接发布 (不勾选则为草稿)</label>
+      <div id="new-look-tagger"></div>
+      <button type="submit" class="admin-btn admin-btn-primary">保存款型</button>
+    </form>
+
+    <form id="form-new-colourway" class="admin-form" hidden>
+      <h2>新配色</h2>
+      <label>所属造型 <select name="look_id" id="colourway-look" required></select></label>
+      <label>配色名称 <input name="name" required maxlength="255"></label>
+      <label>配色图片
+        <span class="admin-upload-row">
+          <input type="file" id="new-colourway-file" accept=".webp,.jpg,.jpeg,.png">
+          <input name="image" id="new-colourway-image" required maxlength="512"
+                 placeholder="先上传图片, 或填 assets/... 路径">
+        </span>
+      </label>
+      <button type="submit" class="admin-btn admin-btn-primary">保存配色</button>
+    </form>
+  </section>
+
+  <!-- 编辑 -->
+  <section id="view-edit" class="admin-view" hidden>
+    <div class="admin-pagehead">
+      <h1 id="edit-title">编辑造型</h1>
+      <a class="admin-btn" href="/admin">返回列表</a>
+    </div>
+
+    <form id="form-edit-look" class="admin-form">
+      <h2>基本信息</h2>
+      <p class="admin-muted">造型 slug: <code id="edit-look-id"></code> (不可改, URL 与购物袋共用)</p>
+      <label>名称 <input name="name" required maxlength="255"></label>
+      <label>主面料 <input name="material" required maxlength="255"></label>
+      <label>季节 <input name="season" required maxlength="32"></label>
+      <label>价格 (USD, 整数) <input name="price_usd" type="number" min="0" max="999999" required></label>
+      <label>展示顺序 <input name="sort_order" type="number" min="-9999" max="9999"></label>
+      <label>描述 <textarea name="description" required rows="3"></textarea></label>
+      <label>主图
+        <span class="admin-upload-row">
+          <input type="file" id="edit-look-file" accept=".webp,.jpg,.jpeg,.png">
+          <input name="image" id="edit-look-image" required maxlength="512">
+        </span>
+      </label>
+      <div class="admin-actions">
+        <button type="submit" class="admin-btn admin-btn-primary">保存修改</button>
+        <button type="button" id="edit-publish-btn" class="admin-btn">发布</button>
+        <button type="button" id="edit-delete-btn" class="admin-btn admin-btn-danger">删除造型</button>
+      </div>
+      <p class="admin-muted" id="edit-status-line"></p>
+    </form>
+
+    <section class="admin-block">
+      <h2>配色</h2>
+      <ul id="colourway-list" class="admin-list"></ul>
+      <form id="form-add-colourway" class="admin-form admin-form-inline">
+        <input name="name" required maxlength="255" placeholder="配色名称">
+        <span class="admin-upload-row">
+          <input type="file" id="edit-colourway-file" accept=".webp,.jpg,.jpeg,.png">
+          <input name="image" id="edit-colourway-image" required maxlength="512" placeholder="上传图片或填 assets/... 路径">
+        </span>
+        <button type="submit" class="admin-btn">添加配色</button>
+      </form>
+    </section>
+
+    <section class="admin-block">
+      <h2>圈选区域</h2>
+      <p class="admin-muted">在主图上拖动鼠标画框; 点一个框选中它, 在右侧填部位、面料、颜色、备注; 画完点「保存全部区域」一次写入数据库。</p>
+      <div id="edit-tagger"></div>
+      <div class="admin-actions">
+        <button type="button" id="regions-save-btn" class="admin-btn admin-btn-primary">保存全部区域</button>
+      </div>
+    </section>
+  </section>
+</main>
+<script src="/js/admin.js"></script>
+</body>
+</html>
