@@ -3,5 +3,5 @@ Flask>=3.0
 python-dotenv>=1.0
 # 测试依赖 (数据库用 Python 标准库 sqlite3, 不另加依赖)
 pytest>=8.0
-# 生产部署可选: gunicorn (见 README.md 部署一节)
+# 生产部署可选: gunicorn
 # gunicorn>=21.0
