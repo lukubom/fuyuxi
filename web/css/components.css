@@ -1,0 +1,109 @@
+/* OBVERSE 前端样式: components.css — 顶栏、浮层、深色模式. */
+
+/* ---------- 顶栏: Home 第一步全屏时隐藏 ---------- */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  background: rgba(247, 243, 236, 0.92);
+  border-bottom: 1px solid rgba(176, 141, 87, 0.35);
+  z-index: 50;
+  transition: transform 0.35s ease;
+}
+body.home-fs .site-header { transform: translateY(-100%); }
+.wordmark {
+  font-size: 1.25rem;
+  letter-spacing: 0.35em;
+  color: var(--indigo);
+  text-decoration: none;
+}
+.header-actions { display: flex; gap: 10px; align-items: center; position: relative; }
+.header-actions button {
+  background: none;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.9rem;
+  color: var(--ink);
+  padding: 6px 8px;
+}
+.header-actions button:hover { color: var(--gold); }
+.lang-menu {
+  position: absolute;
+  top: calc(var(--header-height) - 8px);
+  right: 40px;
+  background: var(--paper);
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  display: flex;
+  flex-direction: column;
+  min-width: 140px;
+  z-index: 60;
+}
+
+/* ---------- 浮层 ---------- */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(247, 243, 236, 0.97);
+  z-index: 80;
+  padding: 80px 5vw;
+  overflow-y: auto;
+}
+.overlay[hidden] { display: none; }
+.overlay-close {
+  position: absolute;
+  top: 16px;
+  right: 20px;
+  background: none;
+  border: 0;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+.index-nav { display: flex; flex-direction: column; gap: 18px; font-size: 1.5rem; }
+.index-nav a { color: var(--indigo); text-decoration: none; letter-spacing: 0.1em; }
+#searchInput {
+  width: 100%;
+  max-width: 560px;
+  font: inherit;
+  padding: 12px 16px;
+  border: 1px solid var(--gold);
+  border-radius: var(--radius);
+  background: #fff;
+}
+.search-results { margin-top: 20px; display: grid; gap: 12px; max-width: 560px; }
+.search-results button { text-align: left; font: inherit; background: #fff; border: 1px solid rgba(176, 141, 87, 0.35); border-radius: var(--radius); padding: 12px; cursor: pointer; }
+.quick-view { text-align: center; }
+.quick-view img { max-height: 55vh; max-width: 90vw; border-radius: var(--radius); }
+.sizes { display: flex; gap: 8px; justify-content: center; margin: 12px 0; }
+.sizes button {
+  cursor: pointer;
+  font: inherit;
+  border: 1px solid var(--gold);
+  background: #fff;
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.sizes button.active { background: var(--indigo); color: #fff; border-color: var(--indigo); }
+#qvAddBtn {
+  cursor: pointer;
+  font: inherit;
+  background: var(--indigo);
+  color: #fff;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 28px;
+}
+.bag-items { display: grid; gap: 12px; max-width: 560px; }
+.bag-total { font-weight: bold; }
+
+/* ---------- 深色 (关灯) ---------- */
+body.lights-off { background: var(--indigo-deep); color: #e8e2d4; }
+body.lights-off .site-header { background: rgba(18, 23, 46, 0.92); }
+body.lights-off .wordmark, body.lights-off h2, body.lights-off .index-nav a { color: #e8e2d4; }
+body.lights-off .look-card, body.lights-off .material-card, body.lights-off .scene-card { background: #1e2542; }
+body.lights-off .overlay { background: rgba(18, 23, 46, 0.97); color: #e8e2d4; }

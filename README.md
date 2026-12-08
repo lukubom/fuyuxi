@@ -20,7 +20,7 @@ pip install -r requirements.txt
 
 ```bash
 go -C go build -o ../bin/media-server .
-python3 -m py_compile main.py backend/*.py
+python3 -m py_compile main.py backend/*.py backend/services/*.py backend/data/*.py
 ```
 
 ## 运行

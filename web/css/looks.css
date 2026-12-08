@@ -1,0 +1,46 @@
+/* OBVERSE 前端样式: looks.css — The Looks / Materials / Scenes / About. */
+
+/* ---------- The Looks / Materials / Scenes ---------- */
+.look-grid, .material-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 24px;
+  max-width: 1100px;
+  margin: 32px auto 0;
+}
+.look-card, .material-card, .scene-card {
+  background: #fff;
+  border: 1px solid rgba(176, 141, 87, 0.35);
+  border-radius: var(--radius);
+  overflow: hidden;
+  cursor: pointer;
+}
+.look-card img, .material-card img, .scene-card img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  display: block;
+}
+.look-card h3, .material-card h3, .scene-card h3 { margin: 12px 16px 4px; font-size: 1.1rem; }
+.look-card p, .material-card p { margin: 0 16px 16px; color: var(--muted); font-size: 0.9rem; }
+.look-card .price { color: var(--indigo); font-weight: bold; }
+.swatches { display: flex; gap: 8px; margin: 0 16px 16px; }
+.swatches button {
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  border: 1px solid var(--gold);
+  background: none;
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.swatches button.active { background: var(--gold); color: #fff; }
+.fabrics img { width: 100%; max-width: 900px; display: block; margin: 24px auto; border-radius: var(--radius); }
+.scene-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 24px;
+  max-width: 900px;
+  margin: 32px auto 0;
+}
+.about p { max-width: 640px; margin: 0 auto; text-align: center; }

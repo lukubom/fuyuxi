@@ -9,10 +9,11 @@
 import logging
 from pathlib import Path
 
-from flask import Flask, jsonify
+from flask import Flask
 
 from .api import api_bp
 from .config import Config
+from .errors import ApiError, error_response
 from .routes import pages_bp
 
 logger = logging.getLogger(__name__)
@@ -39,16 +40,22 @@ def create_app(config: Config | None = None) -> Flask:
     app.register_blueprint(pages_bp)
     app.register_blueprint(api_bp, url_prefix="/api")
 
+    @app.errorhandler(ApiError)
+    def handle_api_error(error: ApiError):
+        """业务错误统一返回 JSON 信封, 不泄露堆栈."""
+        logger.warning("ApiError %s: %s", error.status, error.message)
+        return error_response(error.status, error.message, error.data)
+
     @app.errorhandler(404)
     def handle_not_found(error):  # noqa: ANN001, ANN202
         """404 统一返回 JSON, 不泄露堆栈."""
         logger.warning("404: %s", error)
-        return jsonify({"code": 404, "message": "Not found"}), 404
+        return error_response(404, "Not found")
 
     @app.errorhandler(500)
     def handle_server_error(error):  # noqa: ANN001, ANN202
         """500 统一返回 JSON, 不泄露堆栈."""
         logger.exception("500: %s", error)
-        return jsonify({"code": 500, "message": "Internal server error"}), 500
+        return error_response(500, "Internal server error")
 
     return app

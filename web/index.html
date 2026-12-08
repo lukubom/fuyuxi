@@ -7,10 +7,13 @@
   <meta name="description" content="OBVERSE lookbook: hand-stitched fish-roe shibori, indigo dye, one-of-one gowns.">
   <!--
     OBVERSE 前端入口 (fuyuxi/web/index.html)
-    媒体引用规则: 全部使用相对路径 assets/xxx、css/style.css、js/app.js,
+    媒体引用规则: 全部使用相对路径 assets/xxx、css/*.css、js/*.js,
     不使用绝对路径、不使用任何外链图片/视频. 字体使用系统 serif/sans 栈.
   -->
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/home.css">
+  <link rel="stylesheet" href="css/looks.css">
+  <link rel="stylesheet" href="css/components.css">
 </head>
 <body class="home-open home-fs">
   <!-- 顶栏: Home 第一步全屏时隐藏, 离开后滑入 -->
@@ -76,7 +79,7 @@
     <section id="looks" class="looks" aria-label="The Looks">
       <h2 data-i18n="theLooks">The Looks</h2>
       <p class="section-sub" data-i18n="looksSub">Four gowns. One of one, handmade to order.</p>
-      <div id="lookGrid" class="look-grid"><!-- 由 js/app.js 从 /api/looks 或内置数据渲染 --></div>
+      <div id="lookGrid" class="look-grid"><!-- 由 js/render.js 从 /api/looks 或内置数据渲染 --></div>
     </section>
 
     <!-- ============ Materials ============ -->
@@ -149,6 +152,6 @@
     <button id="qvAddBtn" type="button" data-i18n="addToBag">Add to Bag</button>
   </div>
 
-  <script src="js/app.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

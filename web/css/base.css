@@ -1,0 +1,58 @@
+/* OBVERSE 前端样式: base.css — 设计令牌、重置、排版、通用区块.
+   quiet luxury: 深靛蓝 + 古铜金, 衬线标题, 克制留白.
+   全部尺寸使用 rem / %, 无魔法数字散落在各处. */
+
+:root {
+  --indigo: #1b2340;
+  --indigo-deep: #12172e;
+  --gold: #b08d57;
+  --gold-fine: #c9a86a;
+  --paper: #f7f3ec;
+  --ink: #1c1a17;
+  --muted: #6f6a61;
+  --header-height: 52px;
+  --radius: 10px;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Songti SC", "Noto Serif SC", Georgia, "Times New Roman", serif;
+  line-height: 1.6;
+}
+
+/* ---------- 通用区块 ---------- */
+main section { padding: 72px 5vw; }
+h2 {
+  text-align: center;
+  font-size: 1.8rem;
+  letter-spacing: 0.12em;
+  color: var(--indigo);
+  margin: 0 0 8px;
+}
+.section-sub, .italic-line, .kicker { text-align: center; color: var(--muted); }
+.italic-line { font-style: italic; }
+.kicker { letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.85rem; }
+.logo-line {
+  text-align: center;
+  letter-spacing: 0.4em;
+  color: var(--indigo);
+  margin: 0 0 4px;
+}
+.logo-line::after {
+  content: "";
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: var(--gold);
+  margin: 10px auto 0;
+}
+.site-footer { text-align: center; color: var(--muted); padding: 32px; border-top: 1px solid rgba(176, 141, 87, 0.35); }
+
+/* ---------- 手机 ---------- */
+@media (max-width: 720px) {
+  main section { padding: 48px 4vw; }
+}

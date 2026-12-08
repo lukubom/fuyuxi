@@ -9,7 +9,7 @@
 | home-seg1.mp4 | 首页影片第 1 段 (步骤 01–03) | web/index.html `#filmSeg1` |
 | home-seg2.mp4 | 首页影片第 2 段 v2 (步骤 04–06, 含成品长裙 + No. 027 卡) | web/index.html `#filmSeg2` |
 | made-by-hand.mp4 | Made by Hand 10 秒视频 (手工缝制、晾晒、走秀) | web/index.html `#handFilm` |
-| look-xiangyunsha.webp | 造型 1 香云纱 (正身全身) | js/app.js FALLBACK_LOOKS / /api/looks |
+| look-xiangyunsha.webp | 造型 1 香云纱 (正身全身) | js/api.js FALLBACK_LOOKS / /api/looks |
 | look-atlas-silk.webp | 造型 2 Atlas Silk | 同上 |
 | look-song-brocade.webp | 造型 3 宋锦 | 同上 |
 | look-hualuo.webp | 造型 4 花罗 | 同上 |
