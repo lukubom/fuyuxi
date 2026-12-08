@@ -1,0 +1,25 @@
+# web/assets — 媒体文件说明
+
+本目录所有文件均为 OBVERSE 站内媒体, 由前端以相对路径引用,
+例如 `assets/home-seg1.mp4`、`assets/look-xiangyunsha.webp`,
+永不使用绝对路径 (`/assets/...`) 与外链 (`http...`)。
+
+| 文件 | 内容 | 被谁引用 |
+|---|---|---|
+| home-seg1.mp4 | 首页影片第 1 段 (步骤 01–03) | web/index.html `#filmSeg1` |
+| home-seg2.mp4 | 首页影片第 2 段 v2 (步骤 04–06, 含成品长裙 + No. 027 卡) | web/index.html `#filmSeg2` |
+| made-by-hand.mp4 | Made by Hand 10 秒视频 (手工缝制、晾晒、走秀) | web/index.html `#handFilm` |
+| look-xiangyunsha.webp | 造型 1 香云纱 (正身全身) | js/app.js FALLBACK_LOOKS / /api/looks |
+| look-atlas-silk.webp | 造型 2 Atlas Silk | 同上 |
+| look-song-brocade.webp | 造型 3 宋锦 | 同上 |
+| look-hualuo.webp | 造型 4 花罗 | 同上 |
+| look-xiangyunsha-river-indigo.webp | 香云纱换色 River Indigo | 同上 (colourways) |
+| look-atlas-emerald-ikat.webp | Atlas 换色 Emerald Ikat | 同上 |
+| look-song-antique-gold.webp | 宋锦换色 Antique Gold | 同上 |
+| look-hualuo-champagne-gold.webp | 花罗换色 Champagne Gold | 同上 |
+| material-fabrics.png | 4 联面料图 (香云纱 / Atlas / 宋锦 / 花罗) | web/index.html Materials 区 |
+| natural-dyes.png | 天然染料平铺图 (靛蓝、茜草、栀子等) | 备用素材, 供 Made by Hand 染料环参考 |
+
+注意: `home-seg2.mp4` 必须使用 v2 版本 (结尾为成品长裙, 无中文手写卡片);
+旧版 v1 (结尾为披挂布料、卡片有中文手写) 已废弃, 不得使用。
+换色图为真实重新生成的成衣图, 换色时换整张图, 不得用 CSS 滤镜整体变色。

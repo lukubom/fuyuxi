@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OBVERSE — Intangible-Heritage Tie-Dye Couture</title>
+  <meta name="description" content="OBVERSE lookbook: hand-stitched fish-roe shibori, indigo dye, one-of-one gowns.">
+  <!--
+    OBVERSE 前端入口 (fuyuxi/web/index.html)
+    媒体引用规则: 全部使用相对路径 assets/xxx、css/style.css、js/app.js,
+    不使用绝对路径、不使用任何外链图片/视频. 字体使用系统 serif/sans 栈.
+  -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home-open home-fs">
+  <!-- 顶栏: Home 第一步全屏时隐藏, 离开后滑入 -->
+  <header id="siteHeader" class="site-header">
+    <a class="wordmark" href="#home" data-i18n="brand">OBVERSE</a>
+    <nav class="header-actions" aria-label="Site">
+      <button id="searchBtn" type="button" data-i18n="search">Search</button>
+      <button id="indexBtn" type="button" data-i18n="index">Index</button>
+      <button id="bagBtn" type="button"><span data-i18n="bag">Bag</span> (<span id="bagCount">0</span>)</button>
+      <button id="langBtn" type="button" aria-haspopup="true" aria-expanded="false">EN ▾</button>
+      <div id="langMenu" class="lang-menu" hidden>
+        <button type="button" data-lang="en">English (en)</button>
+        <button type="button" data-lang="zh">中文 (zh)</button>
+        <button type="button" data-lang="de">Deutsch (de)</button>
+      </div>
+      <button id="lampBtn" type="button" aria-label="Lights off" title="Lights off">◐</button>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ============ Home: 6 步扎染影片 (共 20 秒, 每步 3 或 4 秒, 1x 播放) ============ -->
+    <section id="home" class="home-film" aria-label="Home film">
+      <div class="film-stage">
+        <video id="filmSeg1" src="assets/home-seg1.mp4" muted playsinline preload="auto"></video>
+        <video id="filmSeg2" src="assets/home-seg2.mp4" muted playsinline preload="auto" hidden></video>
+        <div class="film-caption">
+          <p class="step-kicker"><span id="stepNum">01</span> / 06</p>
+          <h1 id="stepTitle">Select the silk</h1>
+          <p id="stepDesc" class="step-desc">White mulberry silk satin, laid flat on bluestone.</p>
+        </div>
+        <div class="film-controls">
+          <button id="playFilmBtn" type="button" data-i18n="playFilm">▶ Play the film</button>
+          <div class="step-pills" role="tablist" aria-label="Steps">
+            <button type="button" data-step="1" class="active" aria-label="Step 01">01</button>
+            <button type="button" data-step="2" aria-label="Step 02">02</button>
+            <button type="button" data-step="3" aria-label="Step 03">03</button>
+            <button type="button" data-step="4" aria-label="Step 04">04</button>
+            <button type="button" data-step="5" aria-label="Step 05">05</button>
+            <button type="button" data-step="6" aria-label="Step 06">06</button>
+          </div>
+        </div>
+        <div class="film-progress" aria-hidden="true"><span id="filmProgress"></span></div>
+      </div>
+    </section>
+
+    <!-- ============ Made by Hand ============ -->
+    <section id="madeByHand" class="made-by-hand" aria-label="Made by Hand">
+      <p class="logo-line">OBVERSE</p>
+      <h2 data-i18n="madeByHand">Made by Hand</h2>
+      <p class="italic-line" data-i18n="madeByHandSub">Fish-roe shibori stitched by hand, dyed in indigo, dried in open air.</p>
+      <p class="kicker" data-i18n="handmadeToOrder">Handmade to Order · One of One</p>
+      <div class="hand-stage">
+        <div class="ring ring-left" id="dyeRing" aria-label="Natural dyes"></div>
+        <figure class="hand-video">
+          <video id="handFilm" src="assets/made-by-hand.mp4" muted loop playsinline preload="metadata"></video>
+        </figure>
+        <div class="ring ring-right" id="craftRing" aria-label="Craft steps"></div>
+      </div>
+      <p class="kicker" data-i18n="stitchedByHand">Stitched by hand. Dyed in indigo. Cut to you.</p>
+    </section>
+
+    <!-- ============ The Looks ============ -->
+    <section id="looks" class="looks" aria-label="The Looks">
+      <h2 data-i18n="theLooks">The Looks</h2>
+      <p class="section-sub" data-i18n="looksSub">Four gowns. One of one, handmade to order.</p>
+      <div id="lookGrid" class="look-grid"><!-- 由 js/app.js 从 /api/looks 或内置数据渲染 --></div>
+    </section>
+
+    <!-- ============ Materials ============ -->
+    <section id="materials" class="materials" aria-label="Materials">
+      <h2 data-i18n="materials">Materials</h2>
+      <figure class="fabrics">
+        <img src="assets/material-fabrics.png" alt="Four heritage fabrics: Xiangyunsha, Atlas Silk, Song Brocade, Hualuo">
+      </figure>
+      <div id="materialGrid" class="material-grid"><!-- 由 js 渲染 4 种面料 --></div>
+    </section>
+
+    <!-- ============ Scenes ============ -->
+    <section id="scenes" class="scenes" aria-label="Scenes">
+      <h2 data-i18n="scenes">Scenes</h2>
+      <div class="scene-cards">
+        <article class="scene-card">
+          <img src="assets/look-xiangyunsha.webp" alt="In Motion — Xiangyunsha gown">
+          <h3 data-i18n="inMotion">In Motion</h3>
+        </article>
+        <article class="scene-card">
+          <img src="assets/look-song-brocade.webp" alt="Portrait — Song Brocade gown">
+          <h3 data-i18n="portrait">Portrait</h3>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ About Us ============ -->
+    <section id="about" class="about" aria-label="About Us">
+      <h2 data-i18n="aboutUs">About Us</h2>
+      <p data-i18n="aboutText">OBVERSE is a lookbook for intangible-heritage couture: fish-roe shibori and stitch shibori, stitched by hand from a design draft, dyed in indigo, dried in open air. Each gown is one of one.</p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>OBVERSE — <span data-i18n="footerNote">Handmade to order. One of one.</span></p>
+  </footer>
+
+  <!-- ============ 浮层: Index / Search / Bag / Quick View ============ -->
+  <div id="indexOverlay" class="overlay" hidden>
+    <button type="button" class="overlay-close" data-close="indexOverlay">✕</button>
+    <nav class="index-nav" aria-label="Index">
+      <a href="#home" data-nav="home">Home</a>
+      <a href="#materials" data-nav="materials" data-i18n="materials">Materials</a>
+      <a href="#scenes" data-nav="scenes" data-i18n="scenes">Scenes</a>
+      <a href="#about" data-nav="about" data-i18n="aboutUs">About Us</a>
+    </nav>
+  </div>
+
+  <div id="searchOverlay" class="overlay" hidden>
+    <button type="button" class="overlay-close" data-close="searchOverlay">✕</button>
+    <input id="searchInput" type="search" placeholder="Search looks, materials…" aria-label="Search">
+    <div id="searchResults" class="search-results"></div>
+  </div>
+
+  <div id="bagOverlay" class="overlay" hidden>
+    <button type="button" class="overlay-close" data-close="bagOverlay">✕</button>
+    <h2 data-i18n="bag">Bag</h2>
+    <div id="bagItems" class="bag-items"></div>
+    <p id="bagTotal" class="bag-total"></p>
+  </div>
+
+  <div id="quickView" class="overlay quick-view" hidden>
+    <button type="button" class="overlay-close" data-close="quickView">✕</button>
+    <img id="qvImage" src="assets/look-xiangyunsha.webp" alt="Quick view">
+    <h2 id="qvName"></h2>
+    <p id="qvDesc"></p>
+    <p id="qvPrice"></p>
+    <div id="qvSwatches" class="swatches"></div>
+    <div id="qvSizes" class="sizes"></div>
+    <button id="qvAddBtn" type="button" data-i18n="addToBag">Add to Bag</button>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

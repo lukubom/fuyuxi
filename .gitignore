@@ -1,0 +1,25 @@
+# 环境变量与本地配置 (真实密钥永不提交)
+.env
+.env.local
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Go
+go/bin/
+bin/
+*.exe
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
