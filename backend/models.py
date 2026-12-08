@@ -9,7 +9,7 @@ to_dict() 只返回原来那 5 个字段.
 
 from dataclasses import dataclass, field
 
-from .data.common import SIZES
+from .seed.common import SIZES
 
 
 @dataclass

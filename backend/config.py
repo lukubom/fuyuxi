@@ -21,7 +21,7 @@ DEFAULT_PORT = 5000
 DEFAULT_GO_MEDIA_PORT = 8081
 DEFAULT_GO_MEDIA_BIN = "bin/media-server"
 DEFAULT_MEDIA_DIR = "web/assets"
-DEFAULT_DATABASE_URL = "sqlite:///data/fuyuxi.db"
+DEFAULT_DATABASE_URL = "sqlite:///instance/fuyuxi.db"
 # 开发环境缺省密钥 (仅开发可用, 生产环境遇到即拒绝启动).
 DEV_SECRET_KEY = "dev-only-change-me"
 # 历史占位值: 一旦在生产环境出现, 同样拒绝启动.
@@ -52,7 +52,7 @@ def _get_int(name: str, default: int) -> int:
 def _resolve_database_path(database_url: str):
     """把 DATABASE_URL 解析为 SQLite 文件路径.
 
-    sqlite:///data/fuyuxi.db -> 项目根目录下的 data/fuyuxi.db.
+    sqlite:///instance/fuyuxi.db -> 项目根目录下的 instance/fuyuxi.db.
     sqlite:////abs/path.db -> 绝对路径. sqlite:///:memory: -> 内存库.
     只记录路径本身, 不记录任何密钥.
     """
@@ -103,6 +103,9 @@ class Config:
         self.secret_key_set: bool = os.getenv("SECRET_KEY") not in (None, "")
         self.database_url: str = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
         self.database_path = _resolve_database_path(self.database_url)
+        if self.database_path != ":memory:":
+            # Flask 约定: SQLite 文件放 instance/ 目录, 启动时建目录.
+            Path(self.database_path).parent.mkdir(parents=True, exist_ok=True)
         self.db_seed_on_start: bool = _get_bool("DB_SEED_ON_START", True)
         self.host: str = os.getenv("HOST", DEFAULT_HOST)
         self.port: int = _get_int("PORT", DEFAULT_PORT)

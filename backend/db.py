@@ -2,8 +2,8 @@
 
 职责: 每请求一个连接 (Flask g), 请求结束关闭;
 建表 (不存在时) 与种子数据 (表空时才写入).
-种子来源是 backend/data/*, 数据模块本身不再被查询服务直接读取.
-数据库文件永不提交 (.gitignore 已排除 *.db 与 /data/).
+种子来源是 backend/seed/*, 数据模块本身不再被查询服务直接读取.
+数据库文件永不提交 (.gitignore 已排除 *.db 与 /instance/).
 作者: Xi (占位)
 日期: 2026-12-08
 """
@@ -109,13 +109,13 @@ def init_db() -> None:
 
 
 def seed_db() -> dict:
-    """表空时写入种子数据 (来自 backend/data/*), 返回各表写入行数.
+    """表空时写入种子数据 (来自 backend/seed/*), 返回各表写入行数.
 
     种子只在表空时写一次, 重启不会重复插入.
     价格为占位价格 (USD), 待 Xi 确认真实售价后再改.
     """
     # 局部导入: 避免 db 与 data 层循环依赖.
-    from .data import CRAFT_STEPS, DYES, LOOKS, MATERIALS
+    from .seed import CRAFT_STEPS, DYES, LOOKS, MATERIALS
 
     db = get_db()
     inserted = {"looks": 0, "materials": 0, "dyes": 0, "craft_steps": 0}

@@ -20,7 +20,9 @@ from .config import Config
 logger = logging.getLogger(__name__)
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-GO_DIR = PROJECT_ROOT / "go"
+GO_CMD_DIR = PROJECT_ROOT / "cmd" / "media-server"
+GO_INTERNAL_DIR = PROJECT_ROOT / "internal" / "media"
+GO_MOD_FILE = PROJECT_ROOT / "go.mod"
 
 # Go 健康检查: 最长等待 15 秒, 每 0.5 秒轮询一次 (命名常量).
 GO_HEALTH_WAIT_SECONDS = 15.0
@@ -50,14 +52,21 @@ def ensure_go_media_server(config: Config) -> subprocess.Popen:
     if go_tool is None:
         raise _fail("Go toolchain not found. Install Go 1.21+ (https://go.dev/dl/) and retry.")
     binary = PROJECT_ROOT / config.go_media_bin
-    go_sources = sorted(GO_DIR.glob("*.go")) + [GO_DIR / "go.mod"]
+    go_sources = (
+        sorted(GO_CMD_DIR.glob("*.go"))
+        + sorted(GO_INTERNAL_DIR.glob("*.go"))
+        + [GO_MOD_FILE]
+    )
     if config.go_build_on_start and _go_binary_is_stale(binary, go_sources):
-        logger.info("Building Go media server: go build -o %s . (in go/)", binary)
+        logger.info(
+            "Building Go media server: go build -o %s ./cmd/media-server (in repo root)",
+            binary,
+        )
         binary.parent.mkdir(parents=True, exist_ok=True)
-        # go.mod 在 go/ 子目录下, 构建必须以 go/ 为工作目录.
+        # go.mod 在项目根目录, 构建以项目根目录为工作目录.
         build = subprocess.run(
-            ["go", "build", "-o", str(binary), "."],
-            cwd=str(GO_DIR),
+            ["go", "build", "-o", str(binary), "./cmd/media-server"],
+            cwd=str(PROJECT_ROOT),
             capture_output=True,
             text=True,
         )
@@ -69,7 +78,7 @@ def ensure_go_media_server(config: Config) -> subprocess.Popen:
     elif not binary.exists():
         raise _fail(
             f"Go media server binary not found: {binary}. "
-            "Set GO_BUILD_ON_START=true or run: go -C go build -o ../bin/media-server ."
+            "Set GO_BUILD_ON_START=true or run: go build -o bin/media-server ./cmd/media-server"
         )
     env = os.environ.copy()
     env["GO_MEDIA_PORT"] = str(config.go_media_port)

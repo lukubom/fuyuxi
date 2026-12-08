@@ -1,11 +1,11 @@
 /* fuyuxi/web/js/api.js
    后端请求客户端: 只负责 fetch /api/* 与内置回落数据.
    数据优先请求后端, 失败时回落到内置数据, 页面永不白屏.
-   回落数据与 backend/data/ 一致 (价格为占位价, 待确认). */
+   回落数据与 backend/seed/ 一致 (价格为占位价, 待确认). */
 
 "use strict";
 
-/* 内置回落数据 (后端不可用时使用, 与 backend/data/ 一致) */
+/* 内置回落数据 (后端不可用时使用, 与 backend/seed/ 一致) */
 export var FALLBACK_LOOKS = [
   { id: "xiangyunsha", name: "Xiangyunsha", material: "Xiangyunsha",
     description: "Gambiered Guangdong silk, hand-stitched fish-roe shibori.",

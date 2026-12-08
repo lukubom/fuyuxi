@@ -1,6 +1,6 @@
 /* fuyuxi/web/js/steps.js
    6 步影片导航: 只管步骤切换与 1x 播放时序.
-   每步时长与 backend/data/common.py 的 STEP_DURATIONS_SECONDS 一致. */
+   每步时长与 backend/seed/common.py 的 STEP_DURATIONS_SECONDS 一致. */
 
 "use strict";
 
