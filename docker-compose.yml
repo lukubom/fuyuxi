@@ -38,6 +38,9 @@ services:
       # 后台上传图是运行时数据: 挂命名卷, 镜像重建/容器删除后仍保留.
       # 备份见 docs/admin.md.
       - uploads_data:/app/web/assets/uploads
+      # 商品模特图 (后台「上传模特图」写到这里): 绑定宿主机目录, 镜像重建/
+      # 容器重建后上传的图仍在, 也方便直接备份这个目录.
+      - ./web/lookbook/media:/app/web/lookbook/media
     depends_on:
       mysql:
         condition: service_healthy
@@ -54,6 +57,12 @@ services:
     # 默认走国内镜像源; .env 里 MYSQL_IMAGE 可覆盖 (如改回 mysql:8.0).
     image: ${MYSQL_IMAGE:-docker.m.daocloud.io/library/mysql:8.0}
     restart: unless-stopped
+    # entrypoint wrapper: 每次启动都把账号密码对齐到 .env 的值.
+    # 官方镜像只在卷首次初始化时读 MYSQL_*, 之后改密码不生效; wrapper
+    # 已在已有数据目录时用 --skip-grant-tables 同步, 无需手动改库/清卷.
+    entrypoint: ["/bin/sh", "/fuyuxi-entrypoint.sh"]
+    # 官方 entrypoint 需要显式的 mysqld 子命令 (wrapper 最后会转交给它).
+    command: ["mysqld"]
     # 只映射回环地址: 本机测试可用, 外部连不上.
     ports:
       - "127.0.0.1:3306:3306"
@@ -64,6 +73,8 @@ services:
       MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set in .env}
     volumes:
       - mysql_data:/var/lib/mysql
+      # 密码同步 wrapper (只读挂载); 逻辑见文件头注释.
+      - ./docker/mysql-entrypoint.sh:/fuyuxi-entrypoint.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s

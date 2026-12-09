@@ -9,6 +9,7 @@
 日期: 2026-12-09
 """
 
+import json
 import logging
 import time
 
@@ -22,6 +23,14 @@ DB_CONNECT_MAX_ATTEMPTS = 10
 DB_CONNECT_RETRY_SECONDS = 3
 
 SCHEMA = [
+    """
+CREATE TABLE IF NOT EXISTS lookbook_data (
+    `key` VARCHAR(64) PRIMARY KEY COMMENT '数据块键: looks/cw_data/details/materials/scenes/opts/urls/main_feats/step_starts/dirs/curs/str/clabm/txm',
+    payload JSON NOT NULL COMMENT '该数据块的 JSON (完全体 lookbook 的数据源)',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
     """
 CREATE TABLE IF NOT EXISTS looks (
     id VARCHAR(64) PRIMARY KEY COMMENT '造型唯一标识 (英文 slug, 如 xiangyunsha; URL 与接口共用)',
@@ -127,6 +136,180 @@ CREATE TABLE IF NOT EXISTS look_regions (
     CONSTRAINT chk_look_regions_h CHECK (h >= 0 AND h <= 100),
     FOREIGN KEY (look_id) REFERENCES looks(id) ON DELETE CASCADE,
     FOREIGN KEY (colourway_id) REFERENCES colourways(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_looks (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '商品自增主键',
+    slug VARCHAR(64) NOT NULL UNIQUE COMMENT '商品标识 (英文 slug, 后台用)',
+    collab VARCHAR(120) NOT NULL COMMENT '合作品牌名 (如 Xiangyunsha)',
+    name_a VARCHAR(120) NOT NULL DEFAULT '' COMMENT '短名 A (字标上半)',
+    name_b VARCHAR(120) NOT NULL DEFAULT '' COMMENT '短名 B (字标下半)',
+    season VARCHAR(40) NOT NULL DEFAULT 'SS27' COMMENT '季节',
+    pose VARCHAR(40) NOT NULL DEFAULT 'front' COMMENT '姿态',
+    base_image VARCHAR(512) NOT NULL DEFAULT '' COMMENT '默认模特图 (颜色未单独配图时用)',
+    dim_w INT NULL COMMENT '默认图宽 (px)',
+    dim_h INT NULL COMMENT '默认图高 (px)',
+    box_x1 DECIMAL(6,4) NULL COMMENT '人物框左上 x (0-1)',
+    box_y1 DECIMAL(6,4) NULL COMMENT '人物框左上 y (0-1)',
+    box_x2 DECIMAL(6,4) NULL COMMENT '人物框右下 x (0-1)',
+    box_y2 DECIMAL(6,4) NULL COMMENT '人物框右下 y (0-1)',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序 (越小越靠前)',
+    status ENUM('draft', 'published') NOT NULL DEFAULT 'published'
+        COMMENT 'draft=草稿 (前台不显示), published=已上架',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+    KEY idx_lb_looks_sort (sort_order, status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_items (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '单品自增主键',
+    look_id INT NOT NULL COMMENT '所属商品 id',
+    code VARCHAR(40) NOT NULL DEFAULT '' COMMENT '款号 (如 XS 01)',
+    name VARCHAR(255) NOT NULL COMMENT '单品名',
+    price DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '售价 (美元)',
+    fabric VARCHAR(120) NOT NULL DEFAULT '' COMMENT '面料',
+    colour VARCHAR(120) NOT NULL DEFAULT '' COMMENT '默认颜色名',
+    tag TEXT NULL COMMENT '一句话卖点',
+    `desc` TEXT NULL COMMENT '详细描述',
+    comp TEXT NULL COMMENT '成分与洗护',
+    x DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '主热点 x (0-1)',
+    y DECIMAL(6,4) NOT NULL DEFAULT 0.3 COMMENT '主热点 y (0-1)',
+    z DECIMAL(6,2) NOT NULL DEFAULT 2.6 COMMENT '主热点放大倍数',
+    side VARCHAR(10) NOT NULL DEFAULT 'right' COMMENT '标签朝向 left/right',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+    KEY idx_lb_items_look (look_id, sort_order),
+    FOREIGN KEY (look_id) REFERENCES lb_looks(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_colourways (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '颜色自增主键',
+    item_id INT NOT NULL COMMENT '所属单品 id',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序 (第 0 个是默认色)',
+    name VARCHAR(120) NOT NULL COMMENT '颜色名 (如 Amber Bronze)',
+    swatch VARCHAR(20) NOT NULL DEFAULT '#888888' COMMENT '色卡色值 (#rrggbb)',
+    image VARCHAR(512) NOT NULL DEFAULT '' COMMENT '该色模特图 (空=用商品默认图)',
+    dim_w INT NULL COMMENT '该色图宽 (px)',
+    dim_h INT NULL COMMENT '该色图高 (px)',
+    box_x1 DECIMAL(6,4) NULL COMMENT '人物框左上 x (0-1)',
+    box_y1 DECIMAL(6,4) NULL COMMENT '人物框左上 y (0-1)',
+    box_x2 DECIMAL(6,4) NULL COMMENT '人物框右下 x (0-1)',
+    box_y2 DECIMAL(6,4) NULL COMMENT '人物框右下 y (0-1)',
+    `desc` TEXT NULL COMMENT '该色专属描述 (空=用单品描述)',
+    tagline TEXT NULL COMMENT '该色一句话 (热点标签里显示)',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+    KEY idx_lb_cw_item (item_id, sort_order),
+    FOREIGN KEY (item_id) REFERENCES lb_items(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_variants (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '变体自增主键',
+    colourway_id INT NOT NULL COMMENT '所属颜色 id',
+    variant_key VARCHAR(20) NOT NULL COMMENT '变体键 (s = 无袖)',
+    image VARCHAR(512) NOT NULL DEFAULT '' COMMENT '变体模特图',
+    dim_w INT NULL COMMENT '变体图宽 (px)',
+    dim_h INT NULL COMMENT '变体图高 (px)',
+    box_x1 DECIMAL(6,4) NULL COMMENT '人物框左上 x (0-1)',
+    box_y1 DECIMAL(6,4) NULL COMMENT '人物框左上 y (0-1)',
+    box_x2 DECIMAL(6,4) NULL COMMENT '人物框右下 x (0-1)',
+    box_y2 DECIMAL(6,4) NULL COMMENT '人物框右下 y (0-1)',
+    `desc` TEXT NULL COMMENT '变体专属描述',
+    tagline TEXT NULL COMMENT '变体一句话',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+    UNIQUE KEY uq_lb_variant (colourway_id, variant_key),
+    FOREIGN KEY (colourway_id) REFERENCES lb_colourways(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_options (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '定制选项自增主键',
+    opt_key VARCHAR(40) NOT NULL UNIQUE COMMENT '选项键 (如 lace / mesh)',
+    label VARCHAR(120) NOT NULL COMMENT '选项名 (如 Lace Edge)',
+    note TEXT NULL COMMENT '选项说明',
+    delta DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '加价 (美元)',
+    fx DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '选中后预览聚焦 x (0-1)',
+    fy DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '选中后预览聚焦 y (0-1)',
+    fz DECIMAL(6,2) NOT NULL DEFAULT 3 COMMENT '选中后预览放大倍数',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_hotspots (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '热点自增主键',
+    look_id INT NOT NULL COMMENT '所属商品 id',
+    colourway_id INT NULL COMMENT '所属颜色 id (NULL = 默认色)',
+    variant_key VARCHAR(20) NULL COMMENT '所属变体键 (NULL = 不限变体)',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+    zone VARCHAR(80) NOT NULL DEFAULT '' COMMENT '部位 (如 Anchor · Neckline)',
+    label VARCHAR(120) NOT NULL COMMENT '热点标题',
+    note TEXT NULL COMMENT '热点说明',
+    tech JSON NULL COMMENT '技术标签数组',
+    option_id INT NULL COMMENT '关联的定制选项 id (可为空)',
+    side VARCHAR(10) NOT NULL DEFAULT 'left' COMMENT '标签朝向 left/right',
+    x DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '热点 x (0-1, 相对图宽)',
+    y DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '热点 y (0-1, 相对图高)',
+    z DECIMAL(6,2) NOT NULL DEFAULT 3 COMMENT '点开后的放大倍数',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+    KEY idx_lb_hs_look (look_id, colourway_id, variant_key, sort_order),
+    FOREIGN KEY (look_id) REFERENCES lb_looks(id) ON DELETE CASCADE,
+    FOREIGN KEY (colourway_id) REFERENCES lb_colourways(id) ON DELETE CASCADE,
+    FOREIGN KEY (option_id) REFERENCES lb_options(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_feats (
+    id INT AUTO_INCREMENT PRIMARY KEY COMMENT '特征标签自增主键',
+    look_id INT NOT NULL COMMENT '所属商品 id',
+    colourway_id INT NULL COMMENT '所属颜色 id (NULL = 默认色)',
+    variant_key VARCHAR(20) NULL COMMENT '所属变体键 (NULL = 不限变体)',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+    feat VARCHAR(120) NOT NULL COMMENT '特征标签文字',
+    KEY idx_lb_feats_look (look_id, colourway_id, variant_key, sort_order),
+    FOREIGN KEY (look_id) REFERENCES lb_looks(id) ON DELETE CASCADE,
+    FOREIGN KEY (colourway_id) REFERENCES lb_colourways(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_colourway_options (
+    colourway_id INT NOT NULL COMMENT '颜色 id',
+    option_id INT NOT NULL COMMENT '定制选项 id (lb_options 的模板)',
+    sort_order INT NOT NULL DEFAULT 0 COMMENT '展示顺序',
+    label VARCHAR(120) NOT NULL COMMENT '该色下的显示名 (同一选项在不同颜色下名字/加价/位置都可能不同)',
+    note TEXT NULL COMMENT '该色下的说明',
+    delta DECIMAL(10,2) NOT NULL DEFAULT 0 COMMENT '该色下的加价 (美元, 可为负)',
+    fx DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '选中后预览聚焦 x (0-1)',
+    fy DECIMAL(6,4) NOT NULL DEFAULT 0.5 COMMENT '选中后预览聚焦 y (0-1)',
+    fz DECIMAL(6,2) NOT NULL DEFAULT 3 COMMENT '选中后预览放大倍数',
+    PRIMARY KEY (colourway_id, option_id),
+    KEY idx_lb_cwo_opt (option_id),
+    FOREIGN KEY (colourway_id) REFERENCES lb_colourways(id) ON DELETE CASCADE,
+    FOREIGN KEY (option_id) REFERENCES lb_options(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
+CREATE TABLE IF NOT EXISTS lb_contact (
+    id INT PRIMARY KEY COMMENT '固定为 1 (只有一行)',
+    whatsapp_number VARCHAR(40) NOT NULL DEFAULT '' COMMENT 'WhatsApp 号码 (留空=未配置)',
+    telegram_username VARCHAR(80) NOT NULL DEFAULT '' COMMENT 'Telegram 用户名 (留空=未配置)',
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间',
+    CONSTRAINT chk_lb_contact_singleton CHECK (id = 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 """,
 ]
@@ -305,10 +488,30 @@ def seed_db() -> dict:
     """
     # 局部导入: 避免 db 与 data 层循环依赖.
     from .seed import CRAFT_STEPS, DYES, LOOKS, MATERIALS
+    from .seed.lookbook import LOOKBOOK_DATA
 
     db = get_db()
-    inserted = {"looks": 0, "materials": 0, "dyes": 0, "craft_steps": 0}
+    inserted = {"looks": 0, "materials": 0, "dyes": 0, "craft_steps": 0,
+                "lookbook_data": 0, "lb_migrated": None}
     try:
+        # 完全体 lookbook 数据: 按 key 逐块写入, 已有的 key 不动 (后台改动保留).
+        for key, payload in LOOKBOOK_DATA.items():
+            if db.execute(
+                "SELECT COUNT(*) AS total FROM lookbook_data WHERE `key`=%s",
+                (key,),
+            ).fetchone()["total"] == 0:
+                db.execute(
+                    "INSERT INTO lookbook_data (`key`, payload) VALUES (%s, %s)",
+                    (key, json.dumps(payload, ensure_ascii=False)),
+                )
+                inserted["lookbook_data"] += 1
+        # 完全体商品: 把 lookbook_data 里的商品 JSON 反推进 lb_* 规范表
+        # (幂等: lb_looks 已有数据时跳过, 后台改动不会被覆盖).
+        try:
+            from .lookbook_store import migrate_from_json
+            inserted["lb_migrated"] = migrate_from_json()
+        except Exception:  # noqa: BLE001
+            logger.exception("lb_* 迁移失败, 前端将回退到 lookbook_data")
         if db.execute("SELECT COUNT(*) AS total FROM looks").fetchone()["total"] == 0:
             for order, look in enumerate(LOOKS):
                 db.execute(

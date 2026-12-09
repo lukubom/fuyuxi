@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light"/>
+<link rel="icon" href="data:,"/>
+<title>缬岚 XIELAN — SS27</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@200;300;400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,400;1,500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/lookbook/css/lookbook.css">
+</head>
+<body>
+<div id="stage">
+  <div id="wordmark" aria-hidden="true"></div>
+  <div id="layers"></div>
+  <div id="seam"><span class="sl" id="seamLab"></span></div>
+</div>
+
+<nav id="topnav">
+  <div class="ni logo"><span>缬岚 XIELAN</span></div>
+  <div class="navR">
+    <div class="ni"><span><button class="iconbtn" id="searchBtn" data-clab="Search" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="7" cy="7" r="5.2" stroke="#0d0d0d" stroke-width="1.4"/><path d="M11 11 L14.5 14.5" stroke="#0d0d0d" stroke-width="1.4"/></svg></button></span></div>
+    <div class="ni"><span><button class="iconbtn" id="indexBtn" data-clab="Index" aria-label="Open index"><span class="gridic"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></button></span></div>
+    <div class="ni"><span><button class="tlink" id="bagBtn"><span class="bword" data-i18n="bag">Bag</span>&nbsp;(<span id="bagCountMask"><span id="bagCountIn">0</span></span>)</button></span></div>
+    <div class="ni"><span><span class="langwrap" id="langWrap"><button id="langBtn" data-clab="Language" aria-label="Language" aria-haspopup="true" aria-expanded="false"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="#0d0d0d" stroke-width="1.5"/><path d="M3 12h18" stroke="#0d0d0d" stroke-width="1.5"/><path d="M12 3c2.5 2.6 3.8 5.7 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.7-3.8-9S9.5 5.6 12 3Z" stroke="#0d0d0d" stroke-width="1.5"/></svg><span class="lcode" id="langCode">en</span><span class="car">▾</span></button><span id="langMenu" role="menu"><button data-lang="en" class="sel">en</button><button data-lang="zh">zh</button><button data-lang="de">de</button></span></span></span></div>
+    <div class="ni"><span><button id="lampBtn" data-clab="Lights off" aria-label="Pull to turn the lights off"><span class="lampIn"><span class="cord"></span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path class="bulbGlass" d="M12 3a6 6 0 0 0-3.55 10.83c.62.5 1.03 1.13 1.24 1.92l.19.75h4.24l.19-.75c.21-.79.62-1.42 1.24-1.92A6 6 0 0 0 12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.8 19h4.4M10.6 21.2h2.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></span></button></span></div>
+  </div>
+</nav>
+<div id="topEdge" aria-hidden="true"></div>
+
+<div id="counter"><span class="reel"><span class="col" id="reel0"></span></span><span class="reel"><span class="col" id="reel1"></span></span><span class="tot">/04</span></div>
+<div id="prog"><div id="progFill"></div></div>
+
+<button class="arrow" id="prevBtn" data-clab="← Prev" aria-label="Previous look"><span class="tri"></span></button>
+<button class="arrow" id="nextBtn" data-clab="Next →" aria-label="Next look"><span class="tri"></span></button>
+
+<div id="info">
+  <div class="il big"><span id="infoCollab"></span></div>
+  <div class="il big"><span id="infoSeason"></span></div>
+  <div class="il sm"><span id="infoPos"></span></div>
+  <div class="il sm"><span id="infoSize">Please contact us below</span></div>
+  <div class="il total"><span class="mask"><span id="infoTotal"></span></span><button id="addLook" data-clab="Add look" aria-label="Add whole look to bag">+</button></div>
+</div>
+
+<div id="mark"></div>
+
+<div id="hint">
+  <span class="hintDrag" data-i18n="dragHint"><b>Drag</b>&nbsp;to browse</span>
+  <span id="dots"></span>
+  <span class="hintHold" data-i18n="holdHint"><b>Hold</b>&nbsp;to zoom</span>
+</div>
+
+<div id="scrim"></div>
+
+<aside class="drawer" id="qv" aria-label="Quick view">
+  <div class="dhead"><span id="qvHead"></span><button class="xbtn" data-close aria-label="Close">✕</button></div>
+  <div class="dbody" id="qvBody">
+    <div id="qvImgWrap" style="position:relative"><div id="qvPan"></div><span class="detailTag" data-i18n="detail300">DETAIL · 300%</span></div>
+    <div class="qvcode" id="qvCode"></div>
+    <div class="qvname" id="qvName"></div>
+    <div class="qvprice price" id="qvPrice"></div>
+    <p class="qvdesc" id="qvDesc"></p>
+    <div class="qvsec"><span data-i18n="colour">COLOUR</span><span class="r" id="qvColour"></span></div>
+    <div class="swatches" id="qvSw"></div>
+    <div class="qvsec"><span data-i18n="customise">CUSTOMISE</span><span class="r" id="qvCustSum" data-i18n="madeToOrder">Made to order</span></div>
+    <div class="ctags" id="qvTags"></div>
+    <div class="qvsec"><span data-i18n="sizeWord">SIZE</span></div>
+    <div class="sizegrid" id="qvSizes"></div>
+    <button id="qvAdd"><span class="fill"></span><span class="lab" id="qvAddLab"></span></button>
+    <div class="acc">
+      <details><summary><span data-i18n="composition">Composition</span> <span class="pl">+</span></summary><p id="accComp"></p></details>
+      <details><summary><span data-i18n="fitCare">Fit &amp; care</span> <span class="pl">+</span></summary><p data-i18n="fitCareP">Cut for layering over knitwear and tailoring. Wipe clean with a damp cloth; store hung, away from direct heat. Do not machine wash the shell membrane.</p></details>
+      <details><summary><span data-i18n="shippingWord">Shipping</span> <span class="pl">+</span></summary><p data-i18n="shippingP">Dispatched within 48 hours. Free tracked shipping on orders over $500; otherwise a flat $25. Returns accepted within 30 days in original condition.</p></details>
+    </div>
+  </div>
+</aside>
+
+<aside class="drawer" id="bagDrawer" aria-label="Bag">
+  <div class="dhead"><span id="bagHead">Bag (0)</span><button class="xbtn" data-close aria-label="Close">✕</button></div>
+  <div class="dbody" id="bagRows"></div>
+  <div class="bfoot" id="bagFoot">
+    <div class="fr"><span data-i18n="subtotal">Subtotal</span><span class="price" id="ftSub"></span></div>
+    <div class="fr"><span data-i18n="shippingWord">Shipping</span><span id="ftShip"></span></div>
+    <div class="fr tt"><span data-i18n="totalWord">Total</span><span class="price" id="ftTot"></span></div>
+    <button id="checkout" data-i18n="checkout">Checkout →</button>
+  </div>
+</aside>
+
+<section id="search" aria-label="Search">
+  <div class="shead"><span data-i18n="searchArchive">Search the archive</span><button class="xbtn" data-close aria-label="Close">✕</button></div>
+  <input id="sInput" type="text" placeholder="Gown, brocade, ikat…" data-i18n-ph="searchPh" autocomplete="off"/>
+  <div id="sCount"></div>
+  <div id="sGrid"></div>
+</section>
+
+<section id="index" aria-label="Index">
+  <div class="ihead"><span data-i18n="indexHead">Index — SS27 collaborations</span><button class="xbtn" data-close aria-label="Close">✕</button></div>
+  <div class="indexSecWrap">
+    <div class="indexSecLabel" data-i18n="sections">Sections</div>
+    <nav id="indexSecNav" aria-label="Sections">
+      <button class="tlink" data-sec="home" data-clab="Home" data-i18n="secHome">Home</button>
+      <button class="tlink" data-sec="materials" data-clab="Materials" data-i18n="secMaterials">Materials</button>
+      <button class="tlink" data-sec="scenes" data-clab="Scenes" data-i18n="secScenes">Scenes</button>
+      <button class="tlink" data-sec="about" data-clab="About Us" data-i18n="secAbout">About Us</button>
+    </nav>
+  </div>
+  <div class="indexLooksHead"><span data-i18n="looks">Looks</span><span data-i18n="looksCount">4 looks · SS27</span></div>
+  <div id="iGrid"></div>
+</section>
+
+<section id="secPanel" aria-label="Section">
+  <div class="ihead"><span id="secTitle">Materials</span><button class="xbtn" id="secClose" aria-label="Close">✕</button></div>
+  <div id="secBody"></div>
+</section>
+
+<section id="homePanel" aria-label="Home — the story">
+  <div class="ihead"><span data-i18n="homeHead">Home — The Story</span><button class="xbtn" id="homeClose" aria-label="Close">✕</button></div>
+  <div id="homeScroll">
+            <div class="homeInner storyInner">
+      <div class="storyTrack" id="storyTrack">
+        <div class="storyStage" id="storyStage">
+          <div class="storyCam" id="storyCam">
+            <div class="storyVisual">
+              <video id="filmSeg1" class="filmSeg" src="/lookbook/media/a9b43571d91d.mp4" muted playsinline preload="auto" aria-label="First film: white mulberry silk satin lies flat on bluestone; hands stroke and lift it to check the gloss, then a needle stitches and tightens along the design line, a hook raises dense fish-roe points, a small stone is wrapped in cotton thread and a wooden clip fixes the fold."></video>
+              <video id="filmSeg2" class="filmSeg" src="/lookbook/media/8e556210e30c.mp4" muted playsinline preload="auto" aria-label="Second film: the tied silk is laid flat into a copper pot of deep indigo, oxidising from yellow-green to indigo; scissors cut the thread and the cloth opens to ice-crack lines, fish-roe points and an indigo-to-moon-white halo, then becomes the finished tie-dye silk gown on a bluestone base beside its No. 027 card."></video>
+            </div>
+          </div>
+          <div class="storyText" id="storyText">
+            <div class="storyCopy lay-0" style="opacity:1">
+              <div class="cp-num" aria-hidden="true">01</div>
+              <div class="cp-in">
+                <div class="storyKick" data-i18n="s1k">Step 01 — Select the Silk</div>
+                <h2 class="storyH" data-i18n="s1h">White silk,<br>on bluestone.</h2>
+                <p class="storyP" data-i18n="s1p">One length of white mulberry silk satin, laid flat on the bluestone. Fingers stroke the surface and lift an edge to the light, reading the gloss and the fall before anything is marked.</p>
+              </div>
+            </div>
+            <div class="storyCopy lay-1" style="opacity:0">
+              <div class="cp-num" aria-hidden="true">02</div>
+              <div class="cp-in">
+                <div class="storyKick" data-i18n="s2k">Step 02 — Stitch</div>
+                <h2 class="storyH" data-i18n="s2h">The needle<br>draws tight.</h2>
+                <p class="storyP" data-i18n="s2p">The needle follows the design line and pulls the thread closed, gathering only the passages that must resist the dye. The rest of the silk stays flat and open on the stone.</p>
+              </div>
+            </div>
+            <div class="storyCopy lay-2" style="opacity:0">
+              <div class="cp-num" aria-hidden="true">03</div>
+              <div class="cp-in">
+                <div class="storyKick" data-i18n="s3k">Step 03 — Tie the Fish-Roe</div>
+                <h2 class="storyH" data-i18n="s3h">Points, stone<br>and clip.</h2>
+                <p class="storyP" data-i18n="s3p">A hook raises the cloth point by point, wound with fine thread into dense fish-roe. A small stone is wrapped and bound; a wooden clip fixes the fold. Each tie is a place the indigo will never reach.</p>
+              </div>
+            </div>
+            <div class="storyCopy lay-3" style="opacity:0">
+              <div class="cp-num" aria-hidden="true">04</div>
+              <div class="cp-in">
+                <div class="storyKick" data-i18n="s4k">Step 04 — Dye in Indigo</div>
+                <h2 class="storyH" data-i18n="s4h">Into the<br>copper pot.</h2>
+                <p class="storyP" data-i18n="s4p">Still tied, the silk is laid flat into the copper dye pot and sinks into deep indigo. Lifted to the air it turns as it breathes — yellow-green oxidising, moment by moment, into blue.</p>
+              </div>
+            </div>
+            <div class="storyCopy lay-4" style="opacity:0">
+              <div class="cp-num" aria-hidden="true">05</div>
+              <div class="cp-in">
+                <div class="storyKick" data-i18n="s5k">Step 05 — Cut the Thread</div>
+                <h2 class="storyH" data-i18n="s5h">The pattern<br>opens.</h2>
+                <p class="storyP" data-i18n="s5p">Scissors slip under the cotton thread and cut. The cloth opens by hand: ice-crack lines, dense fish-roe points, and a soft halo where indigo fades to moon-white — made by the tying, never printed.</p>
+              </div>
+            </div>
+            <div class="storyCopy lay-5" style="opacity:0">
+              <div class="cp-num" aria-hidden="true">06</div>
+              <div class="cp-in">
+                <div class="storyKick" data-i18n="s6k">Step 06 — The Gown</div>
+                <h2 class="storyH" data-i18n="s6h">The silk,<br>a gown.</h2>
+                <p class="storyP" data-i18n="s6p">Finished: the same length of silk, tailored into a tie-dye gown — puff sleeves, fine gold stitching at the collar — standing on its bluestone base beside its numbered card, No. 027. The finished looks wait just below.</p>
+              </div>
+              <div class="floatCard fc-a"><b data-i18n="fcAb">Ice-crack &amp; fish-roe</b><span data-i18n="fcAs">Where the thread, stone and clip held tight, the indigo never reached — the pattern is the resist itself, opened by the scissors.</span></div>
+              <div class="floatCard fc-b"><b data-i18n="fcBb">No. 027</b><span data-i18n="fcBs">One cloth, end to end: selected, stitched, tied, dyed and revealed — then cut and sewn into the gown, its making recorded on the card beside it.</span></div>
+            </div>
+          </div>
+          <nav class="storyRail" id="storyRail" data-side="right" aria-label="The six stages">
+            <span class="railTrack" aria-hidden="true"><i id="railFill"></i></span>
+            <button class="railItem on" data-step="0" data-clab="Step 1 — Select"><span class="rn">01</span><span class="rl" data-i18n="r1">Select</span></button>
+            <button class="railItem" data-step="1" data-clab="Step 2 — Stitch"><span class="rn">02</span><span class="rl" data-i18n="r2">Stitch</span></button>
+            <button class="railItem" data-step="2" data-clab="Step 3 — Fish-roe"><span class="rn">03</span><span class="rl" data-i18n="r3">Fish-roe</span></button>
+            <button class="railItem" data-step="3" data-clab="Step 4 — Dye"><span class="rn">04</span><span class="rl" data-i18n="r4">Dye</span></button>
+            <button class="railItem" data-step="4" data-clab="Step 5 — Reveal"><span class="rn">05</span><span class="rl" data-i18n="r5">Reveal</span></button>
+            <button class="railItem" data-step="5" data-clab="Step 6 — Gown"><span class="rn">06</span><span class="rl" data-i18n="r6">Gown</span></button>
+          </nav>
+          <div class="storyHint" id="storyHint"><span data-i18n="scroll">Scroll</span><i></i></div>
+          <div class="filmHud">
+            <button id="filmPlay" data-clab="Play the film" data-i18n="playFilm">Play the film</button>
+          </div>
+          <div class="storyProg" aria-hidden="true"><i id="storyProgFill"></i></div>
+        </div>
+      </div>
+      <section class="handSec" aria-label="Made by Hand — the heritage film, natural dyes and the craft">
+        <div class="hh-wrap">
+          <div class="handHead">
+            <div class="handLogo" aria-hidden="true"><span>缬岚 XIELAN</span></div>
+            <h3 class="handH" data-i18n="handH">Made by Hand</h3>
+            <p class="handP" data-i18n="handP">Fish-roe shibori stitched by hand, dyed in indigo, dried in open air.</p>
+          </div>
+          <div class="handStage" id="handStage">
+            <div class="handStageBg" aria-hidden="true"><img src="/lookbook/media/29e44ce99e6c.jpg" alt="" loading="lazy"/></div>
+            <div class="handOrbits">
+              <div class="orbit" id="orbitL">
+                <div class="orbitRotor">
+                  <div class="orbitTrack"></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/ce8c31876908.jpg" alt="A bowl of deep indigo paste, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye1">Indigo</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/d4368160405d.jpg" alt="Madder roots, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye2">Madder</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/2d37df0d624c.jpg" alt="Gardenia fruit on a small plate, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye3">Gardenia</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/3e3cdbcfd323.jpg" alt="Sappanwood sticks and shavings, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye4">Sappanwood</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/c3fcd4c85641.jpg" alt="Gallnuts, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye5">Gallnut</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/77f7b1f0bfaa.jpg" alt="Green persimmons, the source of persimmon tannin, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye6">Persimmon</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/a97868ff45cb.jpg" alt="Walnut husk flakes, cropped from the natural dye flat-lay." loading="lazy"/></span><span class="ocLab" data-i18n="dye7">Walnut</span></div></div>
+                </div>
+              </div>
+              <div class="orbit" id="orbitR">
+                <div class="orbitRotor">
+                  <div class="orbitTrack"></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/15f64aff891f.jpg" alt="A hook needle pulling thread along the stitch line of the silk — a still from the tie-dye film." loading="lazy"/></span><span class="ocLab" data-i18n="craft1">Stitch</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/fe04434d564f.jpg" alt="A stone wrapped and wound with thread into dense fish-roe ties — a still from the tie-dye film." loading="lazy"/></span><span class="ocLab" data-i18n="craft2">Tie</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/1a70fb2d7005.jpg" alt="The tied silk lifted from the indigo pot, oxidising from green to blue — a still from the tie-dye film." loading="lazy"/></span><span class="ocLab" data-i18n="craft3">Dye</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/47252aa97333.jpg" alt="The finished indigo gown hanging to dry on a bamboo frame in the courtyard — a still from the Made by Hand film." loading="lazy"/></span><span class="ocLab" data-i18n="craft4">Dry</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/7a0d460b46ce.jpg" alt="Scissors cutting the tie thread so the pattern can open — a still from the tie-dye film." loading="lazy"/></span><span class="ocLab" data-i18n="craft5">Cut</span></div></div>
+                  <div class="orbitCard"><div class="orbitCardIn"><span class="ocImg"><img src="/lookbook/media/f756bd65f544.jpg" alt="The finished indigo tie-dye gown — a still from the tie-dye film." loading="lazy"/></span><span class="ocLab" data-i18n="craft6">Gown</span></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="arcKick left" data-i18n="naturalDyes">Natural Dyes</div>
+            <div class="arcKick right" data-i18n="craftHead">The Craft</div>
+            <div class="handCenter">
+              <div class="handKick" data-i18n="handKick">Handmade to Order · One of One</div>
+              <div class="handFilmWrap">
+                <video id="handFilm" src="/lookbook/media/e57cf87224bb.mp4" poster="/lookbook/media/26bd8fcb7e3a.jpg" muted loop playsinline autoplay preload="auto" aria-label="An elderly master hand-stitches white silk satin with red thread, tying the fish-roe shibori knots; the finished indigo tie-dye gown dries on a bamboo frame in a courtyard; the same gown walks the runway."></video>
+              </div>
+              <p class="handLine" data-i18n="handLine">Stitched by hand. Dyed in indigo. Cut to you.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section class="storyEnd">
+        <div class="hh-wrap">
+          <div class="storyEndHead">
+            <div class="storyKick" data-i18n="endKick">The Looks</div>
+            <h3 class="storyEndH" data-i18n="endH">Six stages.<br>One cloth.</h3>
+            <p class="storyEndP" data-i18n="endP">The finished gowns, cut from the four heritage cloths. Hover or tap a card to reveal its look — tap again to open it in the slider.</p>
+          </div>
+          <div class="storyLooks" id="storyLooks"></div>
+        </div>
+        <footer class="hh-foot">
+          <div class="hh-wrap hh-footIn"><p data-i18n="footP">缬岚 XIELAN · SS27 — Pattern is made, never printed.</p><button id="homeToLooks" data-clab="View the looks" data-i18n="viewLooks">View the looks</button></div>
+        </footer>
+      </section>
+    </div>
+  </div>
+</section>
+
+<div id="lensWrap"><div id="lens"><img id="lensImg" alt=""/><span class="chip2">2.4×</span></div></div>
+<div id="toast"><span class="gdot"></span><span id="toastTxt"></span></div>
+<div id="cur"><div id="curDot"></div><div id="curLab"></div></div>
+
+<div id="loader"><div class="lw" id="loadWord"></div><div id="loadNum">000</div></div>
+
+
+<script>
+/* 从后端 API 加载完全体数据; 后台修改后刷新页面即生效.
+   加载顺序: /api/lookbook -> i18n.js -> app.js (串行, 保证数据就绪). */
+(function(){
+  function loadScript(src,cb){
+    var s=document.createElement('script');s.src=src;
+    s.onload=function(){cb&&cb();};
+    s.onerror=function(){document.body.innerHTML='<p style="padding:40px;font:16px sans-serif">资源加载失败，请刷新重试。</p>';};
+    document.body.appendChild(s);
+  }
+  var xhr=new XMLHttpRequest();
+  xhr.open('GET','/api/lookbook',true);
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState!==4)return;
+    if(xhr.status===200){
+      var data={};try{data=JSON.parse(xhr.responseText).data||{};}catch(e){}
+      window.LOOKBOOK_DATA=data;
+      loadScript('/lookbook/js/i18n.js',function(){loadScript('/lookbook/js/app.js');});
+    }else{
+      document.body.innerHTML='<p style="padding:40px;font:16px sans-serif">数据加载失败（HTTP '+xhr.status+'），请刷新重试。</p>';
+    }
+  };
+  xhr.send();
+})();
+</script>
+</body>
+</html>

@@ -45,9 +45,22 @@ _PROXY_RESPONSE_HEADERS = (
 _PROXY_REQUEST_HEADERS = ("Range", "If-None-Match")
 
 
+LOOKBOOK_DIR = WEB_DIR / "lookbook"
+
+
 @pages_bp.route("/")
+@pages_bp.route("/lookbook/")
 def index():
-    """首页: 返回 web/index.html (缬岚 XIELAN 前端入口)."""
+    """首页: 完全体 lookbook (web/lookbook/index.html).
+
+    原静态站保留在 /classic/ 作为备份, 后台 /admin 不变.
+    """
+    return send_from_directory(LOOKBOOK_DIR, "index.html")
+
+
+@pages_bp.route("/classic/")
+def classic_index():
+    """旧版静态站入口 (保留备份, 不影响完全体)."""
     return send_from_directory(WEB_DIR, "index.html")
 
 

@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>商品管理 — 缬岚 XIELAN</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/css/admin.css">
+<style>
+/* ——— 布局 ——— */
+.lb-wrap{max-width:1400px;margin:28px auto;padding:0 24px 80px}
+.lb-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.lb-head h1{margin:0;font-size:22px}
+.lb-tabs{display:flex;gap:6px}
+.lb-tab{background:#fff;border:1px solid var(--line,#d8d8d8);border-radius:4px;padding:8px 16px;cursor:pointer;font-size:14px}
+.lb-tab.on{background:#1747e6;color:#fff;border-color:#1747e6}
+.lb-msg{font-size:13px;color:#b00;min-height:18px}
+.lb-msg.ok{color:#070}
+
+/* ——— 展品竖排 ——— */
+.lb-looks{display:flex;flex-direction:column;gap:16px}
+.lb-card{background:#fff;border:1px solid var(--line,#d8d8d8);border-radius:6px;overflow:hidden;cursor:pointer;transition:box-shadow .2s,border-color .2s;display:flex;align-items:stretch}
+.lb-card:hover{box-shadow:0 8px 24px -12px rgba(0,0,0,.3);border-color:#b9c6f5}
+.lb-card-img{position:relative;flex:none;width:190px;background:#ece8de;overflow:hidden}
+.lb-card-img img{width:100%;height:100%;object-fit:cover;display:block}
+.lb-card-img .noimg{display:grid;place-items:center;height:100%;color:#999;font-size:13px;aspect-ratio:3/4}
+.lb-card-body{flex:1;min-width:0;padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.lb-card-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.lb-card-title{font-size:18px;font-weight:600;margin:0}
+.lb-card-sub{font-size:13px;color:#666;margin:0}
+.lb-card-item{font-size:13px;color:#444;margin:0}
+.lb-card-cws{display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.lb-cwchip{display:flex;align-items:center;gap:8px;border:1px solid #e6e6e6;border-radius:4px;padding:6px 10px 6px 6px;font-size:12.5px;color:#444;background:#fafafa}
+.lb-cwchip img{width:44px;height:58px;object-fit:cover;border-radius:2px;background:#ece8de;display:block}
+.lb-cwchip .ph{width:44px;height:58px;border-radius:2px;background:#ece8de;display:grid;place-items:center;color:#aaa;font-size:11px}
+.lb-cwchip i{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:none}
+.lb-card-meta{display:flex;gap:14px;font-size:12px;color:#777;flex-wrap:wrap;margin-top:auto}
+.lb-card-meta b{color:#222;font-weight:600}
+.lb-card-go{flex:none;display:flex;align-items:center;padding:0 18px;border-left:1px solid #eee}
+.lb-status{font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.6);color:#fff}
+.lb-status.draft{background:#b5761f}
+.lb-new-bar{margin-top:16px}
+
+/* ——— 详情编辑 ——— */
+.lb-detail{display:grid;grid-template-columns:minmax(0,460px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:1000px){.lb-detail{grid-template-columns:1fr}}
+.lb-stage{position:sticky;top:16px;background:#fff;border:1px solid var(--line,#d8d8d8);border-radius:6px;padding:12px}
+.lb-stage-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.lb-stage-bar select{flex:1;min-width:0;padding:7px 8px;border:1px solid #ccc;border-radius:4px;font-size:13px;background:#fff}
+.lb-canvas{position:relative;background:#ece8de;border-radius:4px;overflow:hidden;user-select:none;touch-action:none}
+.lb-canvas img{display:block;width:100%;height:auto}
+.lb-canvas.placing{cursor:crosshair}
+.lb-dot{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:rgba(23,71,230,.9);border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);cursor:grab;display:grid;place-items:center;color:#fff;font-size:10px;font-weight:700;z-index:3}
+.lb-dot.sel{background:#d9342b;transform:scale(1.25);z-index:5}
+.lb-dot.opt{background:#a5854e}
+.lb-dot:active{cursor:grabbing}
+.lb-box{position:absolute;border:2px dashed #d9342b;background:rgba(217,52,43,.08);pointer-events:none;z-index:2}
+.lb-box.on{border-style:solid}
+.lb-optmark{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;background:#a5854e;color:#fff;border:2px solid #fff;border-radius:3px;font-size:10px;font-weight:700;display:grid;place-items:center;z-index:4;box-shadow:0 2px 6px rgba(0,0,0,.3);cursor:grab;touch-action:none}
+.lb-optmark.cur{background:#d9342b}
+.lb-optmark:active{cursor:grabbing}
+.lb-stage-hint{font-size:12px;color:#666;margin-top:10px;line-height:1.6}
+.lb-stage-hint b{color:#1747e6}
+
+.lb-panel{background:#fff;border:1px solid var(--line,#d8d8d8);border-radius:6px;padding:18px;margin-bottom:16px}
+.lb-panel h2{margin:0 0 12px;font-size:16px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lb-panel h2 small{font-weight:400;font-size:12px;color:#777}
+.lb-row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:10px;align-items:center;margin-bottom:10px}
+.lb-row label{font-size:13px;color:#555}
+.lb-row input,.lb-row select,.lb-row textarea{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #ccc;border-radius:4px;font:13px/1.5 inherit}
+.lb-row textarea{min-height:64px;resize:vertical}
+.lb-row-4{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.lb-row-4 label{grid-column:1/-1;margin-bottom:-4px}
+.lb-row-4 input{text-align:center}
+.lb-row-2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.lb-row-2 label{grid-column:1/-1;margin-bottom:-4px}
+.lb-hint{font-size:12px;color:#777;margin:-4px 0 10px}
+
+.lb-btn{background:#1747e6;color:#fff;border:0;border-radius:4px;padding:9px 16px;cursor:pointer;font-size:13.5px}
+.lb-btn:hover{background:#1238b8}
+.lb-btn:disabled{opacity:.5;cursor:default}
+.lb-btn.ghost{background:#fff;color:#222;border:1px solid #ccc}
+.lb-btn.ghost:hover{background:#f3f3f3}
+.lb-btn.danger{background:#fff;color:#c0392b;border:1px solid #e0b4b0}
+.lb-btn.danger:hover{background:#fdf0ef}
+.lb-btn.sm{padding:5px 10px;font-size:12.5px}
+.lb-btn.on{background:#d9342b;border-color:#d9342b;color:#fff}
+.lb-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.lb-preview{display:block;max-width:160px;max-height:220px;border:1px solid #e2e2e2;border-radius:3px;background:#ece8de;margin-bottom:8px}
+
+/* ——— 颜色列表 ——— */
+.lb-cw{border:1px solid #e2e2e2;border-radius:5px;margin-bottom:10px;overflow:hidden}
+.lb-cw-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#fafafa;cursor:pointer}
+.lb-cw-head i{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.2);flex:none}
+.lb-cw-head b{flex:1;font-size:14px;font-weight:600}
+.lb-cw-head span{font-size:12px;color:#777}
+.lb-cw-body{padding:14px;border-top:1px solid #e2e2e2;display:none}
+.lb-cw.open .lb-cw-body{display:block}
+.lb-cw-thumb{width:74px;height:98px;border-radius:3px;object-fit:cover;background:#ece8de;flex:none;border:1px solid #e2e2e2}
+
+/* ——— 热点列表 ——— */
+.lb-hs{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid #e6e6e6;border-radius:4px;margin-bottom:6px;cursor:pointer;font-size:13px}
+.lb-hs:hover{background:#f7f9ff}
+.lb-hs.sel{background:#eef3ff;border-color:#1747e6}
+.lb-hs .n{width:22px;height:22px;border-radius:50%;background:#1747e6;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.lb-hs .t{flex:1;min-width:0}
+.lb-hs .t b{display:block;font-weight:600}
+.lb-hs .t span{font-size:12px;color:#777}
+.lb-hs .tag{font-size:11px;padding:2px 7px;border-radius:99px;background:#f0f0f0;color:#666;flex:none}
+.lb-hs .tag.opt{background:#f6efe0;color:#8a6d2f}
+
+/* ——— 选项 ——— */
+.lb-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid #e6e6e6;border-radius:4px;margin-bottom:6px;font-size:13px}
+.lb-opt input[type=checkbox]{width:16px;height:16px;flex:none}
+.lb-opt .k{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#888;flex:none;min-width:88px}
+.lb-opt .l{flex:1;min-width:0}
+.lb-opt .d{font-size:12px;color:#666;flex:none;min-width:64px;text-align:right}
+.lb-opt input[type=text],.lb-opt input[type=number]{padding:5px 8px;border:1px solid #ccc;border-radius:4px;font-size:12.5px}
+.lb-opt .pos{font-size:11px;color:#8a6d2f;flex:none;min-width:96px}
+
+.lb-empty{padding:20px;text-align:center;color:#999;font-size:13px;border:1px dashed #ddd;border-radius:4px}
+.lb-back{background:none;border:0;color:#1747e6;cursor:pointer;font-size:14px;padding:0;margin-bottom:12px}
+.lb-back:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<header class="admin-topbar"><div class="admin-topbar-inner">
+  <a class="admin-brand" href="/admin/lookbook">缬岚 XIELAN · 管理后台</a>
+  <nav class="admin-nav">
+    <a href="/admin/lookbook" class="on">商品管理</a>
+    <button type="button" id="logoutBtn" class="admin-nav-btn">退出</button>
+  </nav>
+</div></header>
+
+<main class="lb-wrap">
+  <div class="lb-head">
+    <h1 id="pageTitle">商品管理</h1>
+    <div class="lb-tabs">
+      <button class="lb-tab on" data-view="looks">展品</button>
+      <button class="lb-tab" data-view="options">定制选项</button>
+      <button class="lb-tab" data-view="contact">联系方式</button>
+    </div>
+  </div>
+  <div class="lb-msg" id="msg"></div>
+  <div id="view"></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var view = document.getElementById('view');
+  var msg = document.getElementById('msg');
+  var pageTitle = document.getElementById('pageTitle');
+  var current = null;      // 当前展开的商品详情
+  var options = [];        // 定制选项字典
+  var mode = null;         // 舞台模式: {type:'hotspot'} | {type:'box'} | {type:'opt',oid:..}
+  var selHotspot = null;
+  var optDraft = {};       // 尚未保存的选项位置: {"<cwId>:<optionId>": {fx,fy,fz}}
+  var renderedCw = null;   // 上一次渲染时选中的颜色 id
+
+  /* ——— 没保存的输入不能被重绘冲掉 ———
+     舞台上的操作 (圈热点 / 圈人物框 / 圈选项位置) 都会整页重绘, 所以重绘前
+     把用户改过但还没保存的表单值按稳定的键记下来, 重绘后原样填回去;
+     换到另一个颜色时不恢复 (那些值属于上一个颜色)。 */
+  function markDirty(e) {
+    var el = e.target;
+    if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT')) {
+      el.dataset.dirty = '1';
+    }
+  }
+  function formKey(el) {
+    if (el.id && el.id.indexOf('h_') === 0) return 'hs:' + selHotspot + ':' + el.id;
+    if (el.id) return 'id:' + el.id;
+    var box = el.closest ? el.closest('.lb-cw') : null;
+    if (box && el.dataset.f) return 'cw:' + box.dataset.cw + ':' + el.dataset.f;
+    if (el.dataset.oid) return 'oid:' + el.dataset.oid;
+    if (el.dataset.olabel) return 'olabel:' + el.dataset.olabel;
+    if (el.dataset.odelta) return 'odelta:' + el.dataset.odelta;
+    if (el.dataset.ofz) return 'ofz:' + el.dataset.ofz;
+    if (el.dataset.o && el.dataset.f) return 'opt:' + el.dataset.o + ':' + el.dataset.f;
+    return null;
+  }
+  function snapshotDirty() {
+    var snap = {};
+    [].forEach.call(view.querySelectorAll('[data-dirty="1"]'), function (el) {
+      var k = formKey(el);
+      if (!k) return;
+      snap[k] = el.type === 'checkbox' ? { cb: true, v: el.checked } : { v: el.value };
+    });
+    return snap;
+  }
+  function findByKey(k) {
+    if (k.indexOf('id:') === 0) return document.getElementById(k.slice(3));
+    if (k.indexOf('hs:') === 0) {
+      var hp = k.split(':');
+      return hp[2] === String(selHotspot) ? document.getElementById(hp[3]) : null;
+    }
+    if (k.indexOf('cw:') === 0) {
+      var p = k.split(':');
+      var box = view.querySelector('.lb-cw[data-cw="' + p[1] + '"]');
+      return box ? box.querySelector('[data-f="' + p[2] + '"]') : null;
+    }
+    if (k.indexOf('oid:') === 0) return view.querySelector('[data-oid="' + k.slice(4) + '"]');
+    if (k.indexOf('olabel:') === 0) return view.querySelector('[data-olabel="' + k.slice(7) + '"]');
+    if (k.indexOf('odelta:') === 0) return view.querySelector('[data-odelta="' + k.slice(7) + '"]');
+    if (k.indexOf('ofz:') === 0) return view.querySelector('[data-ofz="' + k.slice(4) + '"]');
+    if (k.indexOf('opt:') === 0) {
+      var q = k.split(':');
+      return view.querySelector('[data-o="' + q[1] + '"][data-f="' + q[2] + '"]');
+    }
+    return null;
+  }
+  function restoreDirty(snap) {
+    if (!snap) return;
+    Object.keys(snap).forEach(function (k) {
+      var el = findByKey(k);
+      if (!el) return;
+      if (snap[k].cb) el.checked = snap[k].v; else el.value = snap[k].v;
+      el.dataset.dirty = '1';
+    });
+  }
+
+  /* ——— 基础工具 ——— */
+  function csrf() {
+    var m = document.cookie.match(/(?:^|; )csrf_token=([^;]*)/);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function say(t, ok) { msg.textContent = t || ''; msg.className = 'lb-msg' + (ok ? ' ok' : ''); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function api(method, path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method, path, true);
+    if (method !== 'GET') x.setRequestHeader('X-CSRF-Token', csrf());
+    if (body !== undefined) x.setRequestHeader('Content-Type', 'application/json');
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var d = null;
+      try { d = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300 && d && d.code === 0) { cb(null, d.data); }
+      else { cb(new Error((d && d.message) || ('HTTP ' + x.status))); }
+    };
+    x.send(body === undefined ? null : JSON.stringify(body));
+  }
+  function get(path, cb) { api('GET', path, undefined, cb); }
+  function post(path, body, cb) { api('POST', path, body || {}, cb); }
+  function put(path, body, cb) { api('PUT', path, body || {}, cb); }
+  function del(path, cb) { api('DELETE', path, undefined, cb); }
+
+  function upload(file, cb) {
+    var fd = new FormData();
+    fd.append('file', file);
+    var x = new XMLHttpRequest();
+    x.open('POST', '/api/admin/lb/upload', true);
+    x.setRequestHeader('X-CSRF-Token', csrf());
+    x.onreadystatechange = function () {
+      if (x.readyState !== 4) return;
+      var d = null;
+      try { d = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status >= 200 && x.status < 300 && d && d.code === 0) cb(null, d.data);
+      else cb(new Error((d && d.message) || ('HTTP ' + x.status)));
+    };
+    x.send(fd);
+  }
+  /* 上传并把图片原始像素尺寸一并带回来 (前台排版要用) */
+  function pickImage(cb) {
+    var i = document.createElement('input');
+    i.type = 'file'; i.accept = 'image/png,image/jpeg,image/webp';
+    i.onchange = function () {
+      if (!i.files || !i.files[0]) return;
+      say('上传中…');
+      upload(i.files[0], function (err, d) {
+        if (err) { say('上传失败：' + err.message); return; }
+        var im = new Image();
+        im.onload = function () {
+          say('已上传 ' + d.filename + '（' + im.naturalWidth + '×' + im.naturalHeight + '）', true);
+          cb(d.path, im.naturalWidth, im.naturalHeight);
+        };
+        im.onerror = function () { say('已上传 ' + d.filename, true); cb(d.path, 0, 0); };
+        im.src = d.path;
+      });
+    };
+    i.click();
+  }
+  function fmtPrice(v) {
+    var n = Number(v) || 0;
+    return (n < 0 ? '-$' : '$') + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function clamp01(v) { return Math.max(0, Math.min(1, v)); }
+  function allColourways(d) {
+    var out = [];
+    (d.items || []).forEach(function (it) { (it.colourways || []).forEach(function (c) { out.push(c); }); });
+    return out;
+  }
+  function cwOf(d, cwId) {
+    var cs = allColourways(d);
+    for (var i = 0; i < cs.length; i++) if (cs[i].id === cwId) return cs[i];
+    return null;
+  }
+  function hotspotsFor(d, cwId, variantKey) {
+    return (d.hotspots || []).filter(function (h) {
+      var sameCw = (cwId == null) ? (h.colourway_id == null) : (h.colourway_id === cwId);
+      var sameV = (variantKey == null) ? (h.variant_key == null) : (h.variant_key === variantKey);
+      return sameCw && sameV;
+    });
+  }
+  function featsFor(d, cwId, variantKey) {
+    return (d.feats || []).filter(function (f) {
+      var sameCw = (cwId == null) ? (f.colourway_id == null) : (f.colourway_id === cwId);
+      var sameV = (variantKey == null) ? (f.variant_key == null) : (f.variant_key === variantKey);
+      return sameCw && sameV;
+    });
+  }
+  function optById(id) {
+    for (var i = 0; i < options.length; i++) if (options[i].id === id) return options[i];
+    return null;
+  }
+  function optByKey(k) {
+    for (var i = 0; i < options.length; i++) if (options[i].opt_key === k) return options[i];
+    return null;
+  }
+  /* 该颜色下某个选项的位置 (已保存的, 或还没保存的草稿) */
+  function optPos(cw, oid) {
+    var k = cw.id + ':' + oid;
+    if (optDraft[k]) return optDraft[k];
+    var mine = cw.options || [];
+    for (var i = 0; i < mine.length; i++) {
+      if (mine[i].option_id === oid) return { fx: mine[i].fx, fy: mine[i].fy, fz: mine[i].fz };
+    }
+    var base = optById(oid);
+    return base ? { fx: base.fx, fy: base.fy, fz: base.fz } : { fx: 0.5, fy: 0.5, fz: 3 };
+  }
+
+  /* ——— 视图切换 ——— */
+  function showView(name) {
+    [].forEach.call(document.querySelectorAll('.lb-tab'), function (b) {
+      b.classList.toggle('on', b.dataset.view === name);
+    });
+    current = null; selHotspot = null; mode = null; renderedCw = null;
+    say('');
+    if (name === 'looks') { pageTitle.textContent = '商品管理'; renderLooks(); }
+    else if (name === 'options') { pageTitle.textContent = '定制选项'; renderOptions(); }
+    else { pageTitle.textContent = '联系方式'; renderContact(); }
+  }
+  [].forEach.call(document.querySelectorAll('.lb-tab'), function (b) {
+    b.addEventListener('click', function () { showView(b.dataset.view); });
+  });
+
+  /* ——— 展品列表 (竖排) ——— */
+  function renderLooks() {
+    view.innerHTML = '<div class="lb-empty">加载中…</div>';
+    get('/api/admin/lb/looks', function (err, looks) {
+      if (err) { view.innerHTML = '<div class="lb-empty">加载失败：' + esc(err.message) + '</div>'; return; }
+      var html = '<div class="lb-looks">';
+      looks.forEach(function (L) {
+        var it = L.item || {};
+        html += '<article class="lb-card" data-id="' + L.id + '">' +
+          '<div class="lb-card-img">' +
+            (L.base_image ? '<img src="' + esc(L.base_image) + '" alt="">' : '<div class="noimg">未上传模特图</div>') +
+          '</div>' +
+          '<div class="lb-card-body">' +
+            '<div class="lb-card-head">' +
+              '<h3 class="lb-card-title">' + esc(L.collab) + '</h3>' +
+              '<span class="lb-status' + (L.status === 'draft' ? ' draft' : '') + '">' + (L.status === 'draft' ? '草稿' : '已上架') + '</span>' +
+            '</div>' +
+            '<p class="lb-card-sub">' + esc(L.name_a) + (L.name_b ? ' · ' + esc(L.name_b) : '') + ' · ' + esc(L.season) + ' · ' + esc(L.pose) + '</p>' +
+            (it.name ? '<p class="lb-card-item">' + esc(it.code || '—') + ' · ' + esc(it.name) + ' · ' + fmtPrice(it.price) + (it.fabric ? ' · ' + esc(it.fabric) : '') + '</p>' : '') +
+            '<div class="lb-card-cws">' +
+              (L.colourways || []).map(function (c) {
+                var img = c.image || L.base_image;
+                return '<div class="lb-cwchip">' +
+                  (img ? '<img src="' + esc(img) + '" alt="">' : '<span class="ph">无图</span>') +
+                  '<i style="background:' + esc(c.swatch || '#888') + '"></i>' +
+                  '<span>' + esc(c.name) + '</span>' +
+                '</div>';
+              }).join('') +
+            '</div>' +
+            '<div class="lb-card-meta">' +
+              '<span>颜色 <b>' + L.colourway_count + '</b></span>' +
+              '<span>热点 <b>' + L.hotspot_count + '</b></span>' +
+              '<span>单品 <b>' + L.item_count + '</b></span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="lb-card-go"><button class="lb-btn sm">进入编辑</button></div>' +
+        '</article>';
+      });
+      html += '</div>';
+      html += '<div class="lb-new-bar"><button class="lb-btn" id="newLook">＋ 新建商品</button></div>';
+      view.innerHTML = html;
+      [].forEach.call(view.querySelectorAll('.lb-card[data-id]'), function (c) {
+        c.addEventListener('click', function () { openLook(+c.dataset.id); });
+      });
+      document.getElementById('newLook').addEventListener('click', renderNewLook);
+    });
+  }
+
+  /* ——— 新建商品 (上传模特图 → 建商品 + 第一个颜色) ——— */
+  function renderNewLook() {
+    pageTitle.textContent = '新建商品';
+    say('');
+    view.innerHTML =
+      '<button class="lb-back" id="backBtn">← 返回展品列表</button>' +
+      '<section class="lb-panel" style="max-width:760px">' +
+        '<h2>新建商品 <small>填完点创建，会直接进入编辑页圈选热点 / 配花边</small></h2>' +
+        '<div class="lb-row"><label>合作品牌 *</label><input id="n_collab" placeholder="如 Xiangyunsha"></div>' +
+        '<div class="lb-row"><label>短名 A / B</label><div style="display:flex;gap:8px">' +
+          '<input id="n_name_a" placeholder="字标上半">' +
+          '<input id="n_name_b" placeholder="字标下半"></div></div>' +
+        '<div class="lb-row"><label>季节 / 姿态</label><div style="display:flex;gap:8px">' +
+          '<input id="n_season" value="SS27"><input id="n_pose" value="front"></div></div>' +
+        '<div class="lb-row"><label>款号 / 单品名</label><div style="display:flex;gap:8px">' +
+          '<input id="n_code" placeholder="如 XS 05"><input id="n_item" placeholder="如 Xiangyunsha Gown"></div></div>' +
+        '<div class="lb-row"><label>价格 / 面料</label><div style="display:flex;gap:8px">' +
+          '<input id="n_price" value="0" placeholder="美元"><input id="n_fabric" placeholder="如 gambiered silk"></div></div>' +
+        '<div class="lb-row"><label>模特图 *</label><div>' +
+          '<img class="lb-preview" id="n_prev" style="display:none" alt="">' +
+          '<div style="display:flex;gap:8px">' +
+            '<input id="n_image" placeholder="上传后自动填入">' +
+            '<button class="lb-btn sm ghost" id="n_up">上传</button></div>' +
+          '<div class="lb-hint" style="margin-top:6px">上传后自动读取图片尺寸；人物框可以进编辑页再圈。</div>' +
+        '</div></div>' +
+        '<div class="lb-row"><label>第一个颜色</label><div style="display:flex;gap:8px">' +
+          '<input id="n_cw" placeholder="颜色名，如 Amber Bronze">' +
+          '<input id="n_swatch" value="#888888" style="max-width:120px"></div></div>' +
+        '<div class="lb-row"><label>一句话卖点</label><input id="n_tag" placeholder="热点标签里显示的一句话"></div>' +
+        '<div class="lb-row"><label>描述</label><textarea id="n_desc" placeholder="单品描述"></textarea></div>' +
+        '<div class="lb-bar">' +
+          '<button class="lb-btn" id="n_create">创建并进入编辑</button>' +
+          '<button class="lb-btn ghost" id="n_cancel">取消</button>' +
+        '</div>' +
+      '</section>';
+
+    var dim = { w: 0, h: 0 };
+    document.getElementById('backBtn').addEventListener('click', renderLooks);
+    document.getElementById('n_cancel').addEventListener('click', renderLooks);
+    document.getElementById('n_up').addEventListener('click', function () {
+      pickImage(function (path, w, h) {
+        document.getElementById('n_image').value = path;
+        var p = document.getElementById('n_prev');
+        p.src = path; p.style.display = 'block';
+        dim.w = w; dim.h = h;
+      });
+    });
+    document.getElementById('n_create').addEventListener('click', function () {
+      var collab = document.getElementById('n_collab').value.trim();
+      if (!collab) { say('合作品牌必填'); return; }
+      var image = document.getElementById('n_image').value.trim();
+      if (!image) { say('先上传模特图'); return; }
+      post('/api/admin/lb/looks', {
+        collab: collab,
+        name_a: document.getElementById('n_name_a').value,
+        name_b: document.getElementById('n_name_b').value,
+        season: document.getElementById('n_season').value,
+        pose: document.getElementById('n_pose').value,
+        code: document.getElementById('n_code').value,
+        item_name: document.getElementById('n_item').value || (collab + ' Gown'),
+        price: +document.getElementById('n_price').value || 0,
+        fabric: document.getElementById('n_fabric').value,
+        tag: document.getElementById('n_tag').value,
+        desc: document.getElementById('n_desc').value,
+        base_image: image,
+        dim_w: dim.w || null, dim_h: dim.h || null,
+        colour_name: document.getElementById('n_cw').value,
+        swatch: document.getElementById('n_swatch').value
+      }, function (err, d) {
+        if (err) { say('创建失败：' + err.message); return; }
+        say('已创建 ' + collab + '，现在可以圈选热点 / 配花边', true);
+        openLook(d.id);
+      });
+    });
+  }
+
+  /* ——— 展品详情 ——— */
+  function openLook(id) {
+    say('');
+    selHotspot = null; mode = null; renderedCw = null;
+    get('/api/admin/lb/looks/' + id, function (err, d) {
+      if (err) { say('加载失败：' + err.message); return; }
+      current = d;
+      get('/api/admin/lb/options', function (e2, opts) {
+        if (!e2) options = opts;
+        renderDetail();
+      });
+    });
+  }
+
+  function renderDetail() {
+    var d = current;
+    pageTitle.textContent = d.collab;
+    var cws = allColourways(d);
+    var activeCw = cwOf(d, current._activeCw) || cws[0] || null;
+    current._activeCw = activeCw ? activeCw.id : null;
+    var activeId = current._activeCw;
+    /* 同一个颜色内重绘: 保住没保存的输入; 换了颜色就不恢复 */
+    var snap = (renderedCw === activeId) ? snapshotDirty() : null;
+
+    var html = '<button class="lb-back" id="backBtn">← 返回展品列表</button>';
+    html += '<div class="lb-detail">';
+
+    html += '<div class="lb-stage">' +
+      '<div class="lb-stage-bar">' +
+        '<select id="cwSel">' +
+          cws.map(function (c) {
+            return '<option value="' + c.id + '"' + (activeCw && c.id === activeCw.id ? ' selected' : '') + '>' +
+              esc(c.name) + (c.image ? '' : '（用默认图）') + '</option>';
+          }).join('') +
+        '</select>' +
+        '<button class="lb-btn sm ghost' + (mode && mode.type === 'hotspot' ? ' on' : '') + '" id="placeBtn">' +
+          (mode && mode.type === 'hotspot' ? '完成圈选' : '＋ 圈选热点') + '</button>' +
+        '<button class="lb-btn sm ghost' + (mode && mode.type === 'box' ? ' on' : '') + '" id="boxBtn">' +
+          (mode && mode.type === 'box' ? '完成人物框' : '圈人物框') + '</button>' +
+      '</div>' +
+      '<div class="lb-canvas' + (mode ? ' placing' : '') + '" id="canvas">' +
+        (activeCw && (activeCw.image || d.base_image)
+          ? '<img id="stageImg" src="' + esc(activeCw.image || d.base_image) + '" alt="">'
+          : '<div class="lb-empty" style="border:0">这个颜色还没有模特图</div>') +
+        renderBox(d, activeCw) +
+        renderDots(d, activeCw) +
+        '<div id="optMarks">' + optMarksHtml(d, activeCw) + '</div>' +
+      '</div>' +
+      '<div class="lb-stage-hint">' + stageHint(d, activeCw) + '</div>' +
+    '</div>';
+
+    html += '<div>';
+    html += panelBasic(d);
+    html += panelColourways(d);
+    html += panelHotspots(d, activeCw);
+    html += panelFeats(d, activeCw);
+    html += panelOptions(d, activeCw);
+    html += '</div></div>';
+
+    view.innerHTML = html;
+    renderedCw = activeId;
+    restoreDirty(snap);
+    refreshOptMarks();      /* 勾选状态恢复后再画一次方块 */
+    bindDetail(d, activeCw);
+  }
+
+  function refreshOptMarks() {
+    var box = document.getElementById('optMarks');
+    if (!box || !current) return;
+    box.innerHTML = optMarksHtml(current, cwOf(current, current._activeCw));
+  }
+
+  function stageHint(d, cw) {
+    if (mode && mode.type === 'hotspot') {
+      return '<b>圈选模式</b>：在模特图上点一下就落一个热点，拖动可微调。点「完成圈选」退出。';
+    }
+    if (mode && mode.type === 'box') {
+      return '<b>人物框</b>：在模特图上按住拖出一个框，把模特整个人框进去（前台靠它定位脚底和倒影）。框完自动保存。';
+    }
+    if (mode && mode.type === 'opt') {
+      var o = optById(mode.oid);
+      return '<b>选项位置</b>：在模特图上点一下，设置「' + esc(o ? o.label : '') + '」选中后预览要对准的位置。';
+    }
+    return '蓝色圆点 = 热点（可拖动）；红色虚线框 = 人物框；金色方块 = 定制选项的预览位置（可拖动，松手即保存）。';
+  }
+
+  function renderBox(d, cw) {
+    var b = null;
+    if (cw && cw.image && cw.box_x1 != null) b = [cw.box_x1, cw.box_y1, cw.box_x2, cw.box_y2];
+    else if (d.box_x1 != null) b = [d.box_x1, d.box_y1, d.box_x2, d.box_y2];
+    if (!b) return '';
+    return '<div class="lb-box" id="boxRect" style="left:' + (b[0] * 100) + '%;top:' + (b[1] * 100) + '%;' +
+      'width:' + ((b[2] - b[0]) * 100) + '%;height:' + ((b[3] - b[1]) * 100) + '%"></div>';
+  }
+
+  function renderDots(d, cw) {
+    if (!cw) return '';
+    var hs = hotspotsFor(d, cw.id, null);
+    return hs.map(function (h, i) {
+      var cls = 'lb-dot' + (selHotspot === h.id ? ' sel' : '') + (h.option_id ? ' opt' : '');
+      return '<div class="' + cls + '" data-hid="' + h.id + '" title="' + esc(h.label) + '" ' +
+        'style="left:' + (h.x * 100) + '%;top:' + (h.y * 100) + '%">' + (i + 1) + '</div>';
+    }).join('');
+  }
+
+  /* 已勾选的定制选项在图上的预览位置 (含还没保存的勾选) */
+  function optMarksHtml(d, cw) {
+    if (!cw) return '';
+    var mine = cw.options || [];
+    var out = '';
+    options.forEach(function (o, i) {
+      var on = false;
+      mine.forEach(function (m) { if (m.option_id === o.id) on = true; });
+      if (!on && optDraft[cw.id + ':' + o.id]) on = true;
+      if (!on) {
+        var cb = view.querySelector('[data-oid="' + o.id + '"]');
+        if (cb && cb.checked) on = true;
+      }
+      if (!on) return;
+      var p = optPos(cw, o.id);
+      var cur = mode && mode.type === 'opt' && mode.oid === o.id;
+      out += '<div class="lb-optmark' + (cur ? ' cur' : '') + '" data-mark="' + o.id + '" ' +
+        'title="' + esc(o.label) + '（可拖动）" ' +
+        'style="left:' + (p.fx * 100) + '%;top:' + (p.fy * 100) + '%">' + (i + 1) + '</div>';
+    });
+    return out;
+  }
+
+  function panelBasic(d) {
+    return '<section class="lb-panel">' +
+      '<h2>基本信息 <small>改完点保存</small></h2>' +
+      '<div class="lb-row"><label>合作品牌</label><input id="f_collab" value="' + esc(d.collab) + '"></div>' +
+      '<div class="lb-row"><label>短名 A / B</label><div style="display:flex;gap:8px">' +
+        '<input id="f_name_a" value="' + esc(d.name_a) + '" placeholder="字标上半">' +
+        '<input id="f_name_b" value="' + esc(d.name_b) + '" placeholder="字标下半"></div></div>' +
+      '<div class="lb-row"><label>季节 / 姿态</label><div style="display:flex;gap:8px">' +
+        '<input id="f_season" value="' + esc(d.season) + '">' +
+        '<input id="f_pose" value="' + esc(d.pose) + '"></div></div>' +
+      '<div class="lb-row"><label>默认模特图</label><div>' +
+        (d.base_image ? '<img class="lb-preview" src="' + esc(d.base_image) + '" alt="">' : '') +
+        '<div style="display:flex;gap:8px">' +
+        '<input id="f_base_image" value="' + esc(d.base_image) + '" placeholder="/lookbook/media/xxx.jpg">' +
+        '<button class="lb-btn sm ghost" id="upBase">上传</button></div></div></div>' +
+      '<div class="lb-row lb-row-2"><label>默认图尺寸 宽 × 高（上传自动填）</label>' +
+        '<input id="f_dim_w" value="' + (d.dim_w != null ? d.dim_w : '') + '" placeholder="宽">' +
+        '<input id="f_dim_h" value="' + (d.dim_h != null ? d.dim_h : '') + '" placeholder="高">' +
+      '</div>' +
+      '<div class="lb-row lb-row-4"><label>默认图人物框 x1 / y1 / x2 / y2（0-1；用「圈人物框」可直接画）</label>' +
+        '<input id="f_box_x1" value="' + (d.box_x1 != null ? d.box_x1 : '') + '">' +
+        '<input id="f_box_y1" value="' + (d.box_y1 != null ? d.box_y1 : '') + '">' +
+        '<input id="f_box_x2" value="' + (d.box_x2 != null ? d.box_x2 : '') + '">' +
+        '<input id="f_box_y2" value="' + (d.box_y2 != null ? d.box_y2 : '') + '">' +
+      '</div>' +
+      '<div class="lb-row"><label>状态</label><select id="f_status">' +
+        '<option value="published"' + (d.status === 'published' ? ' selected' : '') + '>已上架</option>' +
+        '<option value="draft"' + (d.status === 'draft' ? ' selected' : '') + '>草稿（前台不显示）</option>' +
+      '</select></div>' +
+      '<div class="lb-bar">' +
+        '<button class="lb-btn" id="saveBasic">保存基本信息</button>' +
+        '<button class="lb-btn danger" id="delLook">删除这个商品</button>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function panelColourways(d) {
+    var html = '<section class="lb-panel"><h2>颜色 <small>每个颜色可以有自己的模特图 / 描述 / 热点 / 花边</small></h2>';
+    (d.items || []).forEach(function (it) {
+      html += '<div style="margin-bottom:6px;font-size:13px;color:#555">' +
+        '单品 <b>' + esc(it.name) + '</b> · ' + fmtPrice(it.price) + ' · 款号 ' + esc(it.code || '—') + '</div>';
+      (it.colourways || []).forEach(function (c) {
+        var open = current._activeCw === c.id;
+        html += '<div class="lb-cw' + (open ? ' open' : '') + '" data-cw="' + c.id + '">' +
+          '<div class="lb-cw-head">' +
+            '<i style="background:' + esc(c.swatch || '#888') + '"></i>' +
+            '<b>' + esc(c.name) + '</b>' +
+            '<span>' + (c.image ? '有自己的模特图' : '用默认图') + ' · 热点 ' + hotspotsFor(d, c.id, null).length + '</span>' +
+          '</div>' +
+          '<div class="lb-cw-body">' +
+            '<div style="display:flex;gap:12px;margin-bottom:12px">' +
+              (c.image ? '<img class="lb-cw-thumb" src="' + esc(c.image) + '" alt="">' : '<div class="lb-cw-thumb"></div>') +
+              '<div style="flex:1;min-width:0">' +
+                '<div class="lb-row"><label>颜色名</label><input data-f="name" value="' + esc(c.name) + '"></div>' +
+                '<div class="lb-row"><label>色卡</label><input data-f="swatch" value="' + esc(c.swatch) + '" placeholder="#b57e2e"></div>' +
+                '<div class="lb-row"><label>排序</label><input data-f="sort_order" value="' + c.sort_order + '"></div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="lb-row"><label>模特图</label><div style="display:flex;gap:8px">' +
+              '<input data-f="image" value="' + esc(c.image) + '" placeholder="留空 = 用商品默认图">' +
+              '<button class="lb-btn sm ghost" data-act="up">上传</button></div></div>' +
+            '<div class="lb-row lb-row-4"><label>人物框 x1 / y1 / x2 / y2（留空 = 用默认；用「圈人物框」可直接画）</label>' +
+              '<input data-f="box_x1" value="' + (c.box_x1 != null ? c.box_x1 : '') + '">' +
+              '<input data-f="box_y1" value="' + (c.box_y1 != null ? c.box_y1 : '') + '">' +
+              '<input data-f="box_x2" value="' + (c.box_x2 != null ? c.box_x2 : '') + '">' +
+              '<input data-f="box_y2" value="' + (c.box_y2 != null ? c.box_y2 : '') + '">' +
+            '</div>' +
+            '<div class="lb-row"><label>图尺寸 宽×高</label><div style="display:flex;gap:8px">' +
+              '<input data-f="dim_w" value="' + (c.dim_w != null ? c.dim_w : '') + '" placeholder="宽">' +
+              '<input data-f="dim_h" value="' + (c.dim_h != null ? c.dim_h : '') + '" placeholder="高"></div></div>' +
+            '<div class="lb-row"><label>该色描述</label><textarea data-f="desc" placeholder="留空 = 用单品描述">' + esc(c.desc || '') + '</textarea></div>' +
+            '<div class="lb-row"><label>一句话卖点</label><input data-f="tagline" value="' + esc(c.tagline || '') + '"></div>' +
+            '<div class="lb-bar">' +
+              '<button class="lb-btn sm" data-act="save">保存这个颜色</button>' +
+              '<button class="lb-btn sm ghost" data-act="variant">无袖变体</button>' +
+              '<button class="lb-btn sm danger" data-act="del">删除</button>' +
+            '</div>' +
+            variantBlock(c) +
+          '</div>' +
+        '</div>';
+      });
+    });
+    html += '<div class="lb-bar" style="margin-top:10px">' +
+      '<button class="lb-btn ghost" id="addCw">＋ 给这个商品加新颜色</button>' +
+      '<span style="font-size:12px;color:#777">新颜色会沿用第一个颜色的花边 / 布料选项，位置要重新圈</span>' +
+    '</div></section>';
+    return html;
+  }
+
+  function variantBlock(c) {
+    var vs = c.variants || [];
+    if (!vs.length) return '';
+    return '<div style="margin-top:14px;padding-top:12px;border-top:1px dashed #ddd">' +
+      '<div style="font-size:13px;font-weight:600;margin-bottom:8px">变体</div>' +
+      vs.map(function (v) {
+        return '<div class="lb-opt">' +
+          '<span class="k">' + esc(v.variant_key) + '</span>' +
+          '<span class="l">' + (v.image ? '有自己的模特图' : '只换文案 / 热点，不换图') + '</span>' +
+          '<button class="lb-btn sm ghost" data-vup="' + v.id + '" data-cw="' + c.id + '">换图</button>' +
+          '<button class="lb-btn sm danger" data-vdel="' + v.id + '">删除</button>' +
+        '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  function panelHotspots(d, cw) {
+    if (!cw) return '';
+    var hs = hotspotsFor(d, cw.id, null);
+    var html = '<section class="lb-panel"><h2>热点 <small>「' + esc(cw.name) + '」上的圈选点</small></h2>';
+    if (!hs.length) {
+      html += '<div class="lb-empty">还没有热点。点左侧「＋ 圈选热点」在模特图上点位置。</div>';
+    } else {
+      hs.forEach(function (h, i) {
+        var opt = h.opt_key ? optByKey(h.opt_key) : null;
+        html += '<div class="lb-hs' + (selHotspot === h.id ? ' sel' : '') + '" data-hid="' + h.id + '">' +
+          '<span class="n">' + (i + 1) + '</span>' +
+          '<span class="t"><b>' + esc(h.label) + '</b><span>' + esc(h.zone || '—') + ' · x=' + (+h.x).toFixed(3) + ' y=' + (+h.y).toFixed(3) + ' z=' + (+h.z).toFixed(1) + '</span></span>' +
+          (opt ? '<span class="tag opt">' + esc(opt.label) + '</span>' : '<span class="tag">无选项</span>') +
+        '</div>';
+      });
+    }
+    var sel = null;
+    hs.forEach(function (h) { if (h.id === selHotspot) sel = h; });
+    if (sel) {
+      html += '<div style="margin-top:14px;padding-top:14px;border-top:1px solid #eee">' +
+        '<div class="lb-row"><label>标题</label><input id="h_label" value="' + esc(sel.label) + '"></div>' +
+        '<div class="lb-row"><label>部位</label><input id="h_zone" value="' + esc(sel.zone || '') + '" placeholder="Anchor · Neckline"></div>' +
+        '<div class="lb-row"><label>说明</label><textarea id="h_note">' + esc(sel.note || '') + '</textarea></div>' +
+        '<div class="lb-row"><label>技术标签</label><input id="h_tech" value="' + esc((sel.tech || []).join(', ')) + '" placeholder="逗号分隔，如 Hand-knotted, Deep V"></div>' +
+        '<div class="lb-row"><label>关联定制选项</label><select id="h_opt"><option value="">— 不关联 —</option>' +
+          options.map(function (o) {
+            return '<option value="' + o.id + '"' + (sel.option_id === o.id ? ' selected' : '') + '>' + esc(o.label) + ' (' + esc(o.opt_key) + ')</option>';
+          }).join('') +
+        '</select></div>' +
+        '<div class="lb-row"><label>标签朝向</label><select id="h_side">' +
+          '<option value="left"' + (sel.side === 'left' ? ' selected' : '') + '>左</option>' +
+          '<option value="right"' + (sel.side === 'right' ? ' selected' : '') + '>右</option>' +
+        '</select></div>' +
+        '<div class="lb-row lb-row-4"><label>x / y（0-1）· z（放大倍数）· 排序</label>' +
+          '<input id="h_x" value="' + sel.x + '">' +
+          '<input id="h_y" value="' + sel.y + '">' +
+          '<input id="h_z" value="' + sel.z + '">' +
+          '<input id="h_sort" value="' + sel.sort_order + '">' +
+        '</div>' +
+        '<div class="lb-bar">' +
+          '<button class="lb-btn sm" id="saveHs">保存热点</button>' +
+          '<button class="lb-btn sm danger" id="delHs">删除热点</button>' +
+        '</div>' +
+      '</div>';
+    }
+    html += '</section>';
+    return html;
+  }
+
+  function panelFeats(d, cw) {
+    if (!cw) return '';
+    var fs = featsFor(d, cw.id, null);
+    return '<section class="lb-panel"><h2>特征标签 <small>热点里显示的小标签</small></h2>' +
+      (fs.length
+        ? fs.map(function (f) {
+            return '<div class="lb-opt"><span class="l">' + esc(f.feat) + '</span>' +
+              '<button class="lb-btn sm danger" data-fdel="' + f.id + '">删除</button></div>';
+          }).join('')
+        : '<div class="lb-empty">还没有特征标签</div>') +
+      '<div class="lb-bar" style="margin-top:10px">' +
+        '<input id="newFeat" placeholder="如 Crackle glaze" style="flex:1;padding:8px 10px;border:1px solid #ccc;border-radius:4px">' +
+        '<button class="lb-btn sm" id="addFeat">＋ 添加</button>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function panelOptions(d, cw) {
+    if (!cw) return '';
+    var mine = cw.options || [];
+    var html = '<section class="lb-panel"><h2>定制选项 <small>「' + esc(cw.name) + '」可勾选的项（花边 / 布料等）</small></h2>';
+    if (!options.length) {
+      return html + '<div class="lb-empty">还没有定制选项。先去「定制选项」页新建。</div></section>';
+    }
+    options.forEach(function (o, i) {
+      var cur = null;
+      mine.forEach(function (m) { if (m.option_id === o.id) cur = m; });
+      var p = optPos(cw, o.id);
+      var placing = mode && mode.type === 'opt' && mode.oid === o.id;
+      html += '<div class="lb-opt">' +
+        '<input type="checkbox" data-oid="' + o.id + '"' + (cur ? ' checked' : '') + '>' +
+        '<span class="k">' + (i + 1) + ' · ' + esc(o.opt_key) + '</span>' +
+        '<input type="text" data-olabel="' + o.id + '" value="' + esc(cur ? cur.label : o.label) + '" ' +
+          'style="width:150px" title="该颜色下的显示名">' +
+        '<input type="text" data-odelta="' + o.id + '" value="' + (cur ? cur.delta : o.delta) + '" ' +
+          'style="width:76px;text-align:right" title="该颜色下的加价（美元，可为负）">' +
+        '<input type="text" data-ofz="' + o.id + '" value="' + p.fz + '" ' +
+          'style="width:60px;text-align:right" title="选中后预览放大倍数">' +
+        '<span class="pos" data-opos="' + o.id + '">x ' + (+p.fx).toFixed(3) + ' · y ' + (+p.fy).toFixed(3) + '</span>' +
+        '<button class="lb-btn sm ghost' + (placing ? ' on' : '') + '" data-opick="' + o.id + '">' +
+          (placing ? '点图选位置' : '圈选位置') + '</button>' +
+      '</div>';
+    });
+    html += '<div class="lb-bar" style="margin-top:12px">' +
+      '<button class="lb-btn" id="saveCwOpts">保存这个颜色的选项</button>' +
+      '<span style="font-size:12px;color:#777">同一个选项在不同颜色下可以有不同的名字 / 加价 / 位置</span>' +
+    '</div></section>';
+    return html;
+  }
+
+  function bindDetail(d, cw) {
+    function $(id) { return document.getElementById(id); }
+
+    var back = $('backBtn');
+    if (back) back.addEventListener('click', renderLooks);
+
+    var cwSel = $('cwSel');
+    if (cwSel) cwSel.addEventListener('change', function () {
+      current._activeCw = +cwSel.value; selHotspot = null; mode = null; renderDetail();
+    });
+
+    var placeBtn = $('placeBtn');
+    if (placeBtn) placeBtn.addEventListener('click', function () {
+      if (!cw) { say('先给这个颜色上传模特图'); return; }
+      mode = (mode && mode.type === 'hotspot') ? null : { type: 'hotspot' };
+      renderDetail();
+      say(mode ? '圈选模式：在模特图上点一下落一个热点' : '', true);
+    });
+
+    var boxBtn = $('boxBtn');
+    if (boxBtn) boxBtn.addEventListener('click', function () {
+      if (!cw || !(cw.image || d.base_image)) { say('先给这个颜色上传模特图'); return; }
+      mode = (mode && mode.type === 'box') ? null : { type: 'box' };
+      renderDetail();
+      say(mode ? '人物框：在模特图上拖出一个框把模特框住' : '', true);
+    });
+
+    var canvas = $('canvas');
+    if (canvas) {
+      /* 圈选热点: 点一下落点 */
+      canvas.addEventListener('click', function (e) {
+        if (!mode || !cw) return;
+        if (e.target.classList.contains('lb-dot')) return;
+        if (e.target.classList.contains('lb-optmark')) return;
+        var img = $('stageImg'); if (!img) return;
+        var r = img.getBoundingClientRect();
+        var x = clamp01((e.clientX - r.left) / r.width);
+        var y = clamp01((e.clientY - r.top) / r.height);
+        if (mode.type === 'hotspot') {
+          var n = hotspotsFor(d, cw.id, null).length + 1;
+          post('/api/admin/lb/looks/' + d.id + '/hotspots', {
+            colourway_id: cw.id, label: '热点 ' + n, zone: 'Anchor', x: x, y: y, z: 3, side: 'left'
+          }, function (err, nd) {
+            if (err) { say('添加热点失败：' + err.message); return; }
+            current = nd; current._activeCw = cw.id;
+            var hs = hotspotsFor(nd, cw.id, null);
+            selHotspot = hs.length ? hs[hs.length - 1].id : null;
+            say('已添加热点，右侧可改标题 / 说明 / 关联选项', true);
+            renderDetail();
+          });
+        } else if (mode.type === 'opt') {
+          var k = cw.id + ':' + mode.oid;
+          var p = optPos(cw, mode.oid);
+          optDraft[k] = { fx: x, fy: y, fz: p.fz };
+          say('已设置位置，点「保存这个颜色的选项」生效', true);
+          renderDetail();
+        }
+      });
+
+      /* 人物框: 拖一个矩形 */
+      canvas.addEventListener('pointerdown', function (e) {
+        if (!mode || mode.type !== 'box' || !cw) return;
+        if (e.target.classList.contains('lb-dot')) return;
+        if (e.target.classList.contains('lb-optmark')) return;
+        var img = $('stageImg'); if (!img) return;
+        e.preventDefault();
+        var r = img.getBoundingClientRect();
+        var x0 = clamp01((e.clientX - r.left) / r.width);
+        var y0 = clamp01((e.clientY - r.top) / r.height);
+        var rect = $('boxRect');
+        if (!rect) {
+          rect = document.createElement('div');
+          rect.className = 'lb-box on';
+          rect.id = 'boxRect';
+          canvas.appendChild(rect);
+        }
+        rect.classList.add('on');
+        rect.style.display = 'block';
+        var box = null;
+        function onMove(ev) {
+          var x = clamp01((ev.clientX - r.left) / r.width);
+          var y = clamp01((ev.clientY - r.top) / r.height);
+          box = { x1: Math.min(x0, x), y1: Math.min(y0, y), x2: Math.max(x0, x), y2: Math.max(y0, y) };
+          rect.style.left = (box.x1 * 100) + '%';
+          rect.style.top = (box.y1 * 100) + '%';
+          rect.style.width = ((box.x2 - box.x1) * 100) + '%';
+          rect.style.height = ((box.y2 - box.y1) * 100) + '%';
+        }
+        function onUp() {
+          canvas.removeEventListener('pointermove', onMove);
+          canvas.removeEventListener('pointerup', onUp);
+          canvas.removeEventListener('pointercancel', onUp);
+          if (!box || (box.x2 - box.x1) < 0.02 || (box.y2 - box.y1) < 0.02) {
+            say('框太小了，重新拖一次'); renderDetail(); return;
+          }
+          saveBox(d, cw, box);
+        }
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        canvas.addEventListener('pointermove', onMove);
+        canvas.addEventListener('pointerup', onUp);
+        canvas.addEventListener('pointercancel', onUp);
+      });
+
+      [].forEach.call(canvas.querySelectorAll('.lb-dot'), function (dot) {
+        dot.addEventListener('click', function (e) {
+          e.stopPropagation();
+          selHotspot = +dot.dataset.hid; mode = null;
+          renderDetail();
+        });
+        dot.addEventListener('pointerdown', function (e) {
+          e.stopPropagation();
+          var img = $('stageImg'); if (!img) return;
+          var hid = +dot.dataset.hid;
+          try { dot.setPointerCapture(e.pointerId); } catch (err) {}
+          var moved = false;
+          function onMove(ev) {
+            var r = img.getBoundingClientRect();
+            var x = clamp01((ev.clientX - r.left) / r.width);
+            var y = clamp01((ev.clientY - r.top) / r.height);
+            dot.style.left = (x * 100) + '%'; dot.style.top = (y * 100) + '%';
+            dot._x = x; dot._y = y; moved = true;
+          }
+          function onUp() {
+            dot.removeEventListener('pointermove', onMove);
+            dot.removeEventListener('pointerup', onUp);
+            if (!moved) return;
+            put('/api/admin/lb/hotspots/' + hid, { x: dot._x, y: dot._y }, function (err, nd) {
+              if (err) { say('移动失败：' + err.message); return; }
+              current = nd; current._activeCw = cw ? cw.id : null;
+              selHotspot = hid; say('已移动', true); renderDetail();
+            });
+          }
+          dot.addEventListener('pointermove', onMove);
+          dot.addEventListener('pointerup', onUp);
+        });
+      });
+
+      /* 定制选项的金色方块: 和热点一样可拖动, 松手直接写回 MySQL。
+         用事件委托挂在 canvas 上 —— 方块会被 refreshOptMarks 重绘,
+         逐个元素绑事件会在重绘后丢失。 */
+      canvas.addEventListener('pointerdown', function (e) {
+        var mk = e.target.closest ? e.target.closest('.lb-optmark') : null;
+        if (!mk || !cw) return;
+        e.stopPropagation();
+        e.preventDefault();
+        var img = $('stageImg'); if (!img) return;
+        var oid = +mk.dataset.mark;
+        var moved = false, lastX = 0, lastY = 0;
+        function onMove(ev) {
+          var r = img.getBoundingClientRect();
+          lastX = clamp01((ev.clientX - r.left) / r.width);
+          lastY = clamp01((ev.clientY - r.top) / r.height);
+          mk.style.left = (lastX * 100) + '%'; mk.style.top = (lastY * 100) + '%';
+          moved = true;
+        }
+        function onUp() {
+          canvas.removeEventListener('pointermove', onMove);
+          canvas.removeEventListener('pointerup', onUp);
+          canvas.removeEventListener('pointercancel', onUp);
+          if (!moved) return;
+          var p = optPos(cw, oid);
+          optDraft[cw.id + ':' + oid] = { fx: lastX, fy: lastY, fz: p.fz };
+          var cell = view.querySelector('[data-opos="' + oid + '"]');
+          if (cell) cell.textContent = 'x ' + lastX.toFixed(3) + ' · y ' + lastY.toFixed(3);
+          saveCwOptions(cw, '选项位置已保存');
+        }
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        canvas.addEventListener('pointermove', onMove);
+        canvas.addEventListener('pointerup', onUp);
+        canvas.addEventListener('pointercancel', onUp);
+      });
+    }
+
+    var saveBasic = $('saveBasic');
+    if (saveBasic) saveBasic.addEventListener('click', function () {
+      put('/api/admin/lb/looks/' + d.id, {
+        collab: $('f_collab').value, name_a: $('f_name_a').value, name_b: $('f_name_b').value,
+        season: $('f_season').value, pose: $('f_pose').value,
+        base_image: $('f_base_image').value, status: $('f_status').value,
+        dim_w: $('f_dim_w').value, dim_h: $('f_dim_h').value,
+        box_x1: $('f_box_x1').value, box_y1: $('f_box_y1').value,
+        box_x2: $('f_box_x2').value, box_y2: $('f_box_y2').value
+      }, function (err, nd) {
+        if (err) { say('保存失败：' + err.message); return; }
+        current = nd; current._activeCw = cw ? cw.id : null;
+        say('基本信息已保存', true); renderDetail();
+      });
+    });
+    var upBase = $('upBase');
+    if (upBase) upBase.addEventListener('click', function () {
+      pickImage(function (path, w, h) {
+        $('f_base_image').value = path;
+        if (w) { $('f_dim_w').value = w; $('f_dim_h').value = h; }
+      });
+    });
+    var delLook = $('delLook');
+    if (delLook) delLook.addEventListener('click', function () {
+      if (!confirm('确定删除商品「' + d.collab + '」？它的单品 / 颜色 / 热点会一起删掉。')) return;
+      del('/api/admin/lb/looks/' + d.id, function (err) {
+        if (err) { say('删除失败：' + err.message); return; }
+        say('已删除', true); renderLooks();
+      });
+    });
+
+    [].forEach.call(view.querySelectorAll('.lb-cw'), function (box) {
+      var cwId = +box.dataset.cw;
+      box.querySelector('.lb-cw-head').addEventListener('click', function () {
+        current._activeCw = cwId; selHotspot = null; mode = null; renderDetail();
+      });
+      var body = box.querySelector('.lb-cw-body');
+      if (!body) return;
+      body.addEventListener('click', function (e) {
+        var act = e.target.dataset.act;
+        if (!act) return;
+        var val = function (f) { var el = body.querySelector('[data-f="' + f + '"]'); return el ? el.value : ''; };
+        if (act === 'up') {
+          pickImage(function (path, w, h) {
+            body.querySelector('[data-f="image"]').value = path;
+            if (w) {
+              body.querySelector('[data-f="dim_w"]').value = w;
+              body.querySelector('[data-f="dim_h"]').value = h;
+            }
+            say('图已上传，点「保存这个颜色」生效', true);
+          });
+        } else if (act === 'save') {
+          put('/api/admin/lb/colourways/' + cwId, {
+            name: val('name'), swatch: val('swatch'), image: val('image'),
+            sort_order: val('sort_order'),
+            dim_w: val('dim_w'), dim_h: val('dim_h'),
+            box_x1: val('box_x1'), box_y1: val('box_y1'),
+            box_x2: val('box_x2'), box_y2: val('box_y2'),
+            desc: val('desc'), tagline: val('tagline')
+          }, function (err, nd) {
+            if (err) { say('保存失败：' + err.message); return; }
+            current = nd; current._activeCw = cwId;
+            say('颜色已保存', true); renderDetail();
+          });
+        } else if (act === 'del') {
+          if (!confirm('删除这个颜色？它的热点会一起删掉。')) return;
+          del('/api/admin/lb/colourways/' + cwId, function (err, nd) {
+            if (err) { say('删除失败：' + err.message); return; }
+            current = nd; current._activeCw = null;
+            say('已删除', true); renderDetail();
+          });
+        } else if (act === 'variant') {
+          var key = prompt('变体键（s = 无袖）', 's');
+          if (!key) return;
+          post('/api/admin/lb/colourways/' + cwId + '/variants', { variant_key: key }, function (err, nd) {
+            if (err) { say('失败：' + err.message); return; }
+            current = nd; current._activeCw = cwId;
+            say('变体已建，可点「换图」上传它的模特图', true); renderDetail();
+          });
+        }
+      });
+    });
+    [].forEach.call(view.querySelectorAll('[data-vup]'), function (b) {
+      b.addEventListener('click', function () {
+        pickImage(function (path) {
+          var cwId = +b.dataset.cw;
+          post('/api/admin/lb/colourways/' + cwId + '/variants', { variant_key: 's', image: path }, function (err, nd) {
+            if (err) { say('失败：' + err.message); return; }
+            current = nd; current._activeCw = cwId; say('变体图已换', true); renderDetail();
+          });
+        });
+      });
+    });
+    [].forEach.call(view.querySelectorAll('[data-vdel]'), function (b) {
+      b.addEventListener('click', function () {
+        del('/api/admin/lb/variants/' + b.dataset.vdel, function (err, nd) {
+          if (err) { say('删除失败：' + err.message); return; }
+          current = nd; current._activeCw = cw ? cw.id : null; say('已删除', true); renderDetail();
+        });
+      });
+    });
+    var addCw = $('addCw');
+    if (addCw) addCw.addEventListener('click', function () {
+      var item = (d.items || [])[0];
+      if (!item) { say('这个商品还没有单品'); return; }
+      var name = prompt('新颜色名（如 Champagne Gold）');
+      if (!name) return;
+      post('/api/admin/lb/items/' + item.id + '/colourways', { name: name }, function (err, nd) {
+        if (err) { say('创建失败：' + err.message); return; }
+        current = nd;
+        var cs = allColourways(nd);
+        current._activeCw = cs.length ? cs[cs.length - 1].id : null;
+        say('颜色已创建：上传它的模特图，再圈热点 / 圈人物框', true);
+        renderDetail();
+      });
+    });
+
+    [].forEach.call(view.querySelectorAll('.lb-hs'), function (row) {
+      row.addEventListener('click', function () {
+        selHotspot = +row.dataset.hid; mode = null; renderDetail();
+      });
+    });
+    var saveHs = $('saveHs');
+    if (saveHs) saveHs.addEventListener('click', function () {
+      put('/api/admin/lb/hotspots/' + selHotspot, {
+        label: $('h_label').value, zone: $('h_zone').value, note: $('h_note').value,
+        tech: $('h_tech').value, option_id: $('h_opt').value, side: $('h_side').value,
+        x: $('h_x').value, y: $('h_y').value, z: $('h_z').value, sort_order: $('h_sort').value
+      }, function (err, nd) {
+        if (err) { say('保存失败：' + err.message); return; }
+        current = nd; current._activeCw = cw ? cw.id : null;
+        say('热点已保存', true); renderDetail();
+      });
+    });
+    var delHs = $('delHs');
+    if (delHs) delHs.addEventListener('click', function () {
+      if (!confirm('删除这个热点？')) return;
+      del('/api/admin/lb/hotspots/' + selHotspot, function (err, nd) {
+        if (err) { say('删除失败：' + err.message); return; }
+        current = nd; selHotspot = null; current._activeCw = cw ? cw.id : null;
+        say('已删除', true); renderDetail();
+      });
+    });
+
+    var addFeat = $('addFeat');
+    if (addFeat) addFeat.addEventListener('click', function () {
+      var t = $('newFeat').value.trim();
+      if (!t) { say('先填特征标签文字'); return; }
+      post('/api/admin/lb/looks/' + d.id + '/feats', { feat: t, colourway_id: cw ? cw.id : null }, function (err, nd) {
+        if (err) { say('失败：' + err.message); return; }
+        current = nd; current._activeCw = cw ? cw.id : null; say('已添加', true); renderDetail();
+      });
+    });
+    [].forEach.call(view.querySelectorAll('[data-fdel]'), function (b) {
+      b.addEventListener('click', function () {
+        del('/api/admin/lb/feats/' + b.dataset.fdel, function (err, nd) {
+          if (err) { say('删除失败：' + err.message); return; }
+          current = nd; current._activeCw = cw ? cw.id : null; say('已删除', true); renderDetail();
+        });
+      });
+    });
+
+    /* 选项: 圈选位置 + 保存 */
+    [].forEach.call(view.querySelectorAll('[data-opick]'), function (b) {
+      b.addEventListener('click', function () {
+        var oid = +b.dataset.opick;
+        mode = (mode && mode.type === 'opt' && mode.oid === oid) ? null : { type: 'opt', oid: oid };
+        renderDetail();
+        say(mode ? '在模特图上点一下，设置这个选项的预览位置' : '', true);
+      });
+    });
+    [].forEach.call(view.querySelectorAll('[data-ofz]'), function (inp) {
+      inp.addEventListener('change', function () {
+        var oid = +inp.dataset.ofz;
+        var p = optPos(cw, oid);
+        optDraft[cw.id + ':' + oid] = { fx: p.fx, fy: p.fy, fz: +inp.value || 3 };
+      });
+    });
+    var saveCwOpts = $('saveCwOpts');
+    if (saveCwOpts) saveCwOpts.addEventListener('click', function () {
+      saveCwOptions(cw, '该颜色的选项已保存');
+    });
+  }
+
+  /* 该颜色当前面板上的选项 (勾选 / 名称 / 加价 / 放大倍数 / 位置), 保存用 */
+  function cwOptionsPayload(cw) {
+    var list = [];
+    [].forEach.call(view.querySelectorAll('[data-oid]'), function (cb) {
+      if (!cb.checked) return;
+      var oid = +cb.dataset.oid;
+      var lab = view.querySelector('[data-olabel="' + oid + '"]');
+      var dl = view.querySelector('[data-odelta="' + oid + '"]');
+      var fz = view.querySelector('[data-ofz="' + oid + '"]');
+      var base = optById(oid);
+      var p = optPos(cw, oid);
+      list.push({
+        option_id: oid,
+        label: lab ? lab.value : (base ? base.label : ''),
+        delta: dl ? +dl.value : (base ? base.delta : 0),
+        fx: p.fx, fy: p.fy, fz: fz ? (+fz.value || 3) : p.fz,
+        note: base ? base.note : ''
+      });
+    });
+    return list;
+  }
+
+  /* 整批写回 MySQL (lb_colourway_options), 成功后以后端返回的数据重绘,
+     所以后台看到的 / 库里存的 / 前台读到的永远是同一份 */
+  function saveCwOptions(cw, why) {
+    put('/api/admin/lb/colourways/' + cw.id + '/options', { options: cwOptionsPayload(cw) }, function (err, nd) {
+      if (err) { say('保存失败：' + err.message); return; }
+      Object.keys(optDraft).forEach(function (k) {
+        if (k.indexOf(cw.id + ':') === 0) delete optDraft[k];
+      });
+      current = nd; current._activeCw = cw.id; mode = null;
+      say(why || '该颜色的选项已保存', true); renderDetail();
+    });
+  }
+
+  function saveBox(d, cw, box) {
+    var arr = [box.x1, box.y1, box.x2, box.y2];
+    var own = !!cw.image;
+    var done = function (err, nd) {
+      if (err) { say('人物框保存失败：' + err.message); return; }
+      current = nd; current._activeCw = cw.id; mode = null;
+      say(own ? '这个颜色的人物框已保存' : '默认图的人物框已保存', true);
+      renderDetail();
+    };
+    if (own) put('/api/admin/lb/colourways/' + cw.id, { box: arr }, done);
+    else put('/api/admin/lb/looks/' + d.id, { box: arr }, done);
+  }
+
+  /* ——— 定制选项字典 ——— */
+  function renderOptions() {
+    view.innerHTML = '<div class="lb-empty">加载中…</div>';
+    get('/api/admin/lb/options', function (err, list) {
+      if (err) { view.innerHTML = '<div class="lb-empty">加载失败：' + esc(err.message) + '</div>'; return; }
+      options = list;
+      var html = '<section class="lb-panel"><h2>定制选项字典 <small>花边 / 布料 / 工艺等，在商品里按颜色勾选</small></h2>';
+      if (!list.length) html += '<div class="lb-empty">还没有选项</div>';
+      list.forEach(function (o) {
+        html += '<div class="lb-opt" style="align-items:flex-start">' +
+          '<span class="k" style="min-width:110px">' + esc(o.opt_key) + '</span>' +
+          '<div style="flex:1;min-width:0;display:grid;grid-template-columns:1fr 90px;gap:8px">' +
+            '<input data-o="' + o.id + '" data-f="label" value="' + esc(o.label) + '" placeholder="显示名">' +
+            '<input data-o="' + o.id + '" data-f="delta" value="' + o.delta + '" placeholder="加价" style="text-align:right">' +
+            '<input data-o="' + o.id + '" data-f="note" value="' + esc(o.note || '') + '" placeholder="说明（可选）" style="grid-column:1/-1">' +
+          '</div>' +
+          '<span class="d" style="min-width:56px">用 ' + o.usage_count + ' 处</span>' +
+          '<button class="lb-btn sm" data-osave="' + o.id + '">保存</button>' +
+          '<button class="lb-btn sm danger" data-odel="' + o.id + '">删除</button>' +
+        '</div>';
+      });
+      html += '<div class="lb-bar" style="margin-top:14px;padding-top:14px;border-top:1px solid #eee">' +
+        '<input id="nk" placeholder="键（英文，如 piping）" style="width:150px;padding:8px 10px;border:1px solid #ccc;border-radius:4px">' +
+        '<input id="nl" placeholder="显示名（如 Piping Edge）" style="flex:1;padding:8px 10px;border:1px solid #ccc;border-radius:4px">' +
+        '<input id="nd" placeholder="加价" value="0" style="width:90px;padding:8px 10px;border:1px solid #ccc;border-radius:4px;text-align:right">' +
+        '<button class="lb-btn" id="addOpt">＋ 新建选项</button>' +
+      '</div></section>';
+      view.innerHTML = html;
+
+      [].forEach.call(view.querySelectorAll('[data-osave]'), function (b) {
+        b.addEventListener('click', function () {
+          var id = b.dataset.osave;
+          var f = function (k) { return view.querySelector('[data-o="' + id + '"][data-f="' + k + '"]').value; };
+          put('/api/admin/lb/options/' + id, { label: f('label'), delta: f('delta'), note: f('note') }, function (err) {
+            if (err) { say('保存失败：' + err.message); return; }
+            say('已保存', true); renderOptions();
+          });
+        });
+      });
+      [].forEach.call(view.querySelectorAll('[data-odel]'), function (b) {
+        b.addEventListener('click', function () {
+          if (!confirm('删除这个选项？所有颜色上的关联会一起删掉。')) return;
+          del('/api/admin/lb/options/' + b.dataset.odel, function (err) {
+            if (err) { say('删除失败：' + err.message); return; }
+            say('已删除', true); renderOptions();
+          });
+        });
+      });
+      var addOpt = document.getElementById('addOpt');
+      if (addOpt) addOpt.addEventListener('click', function () {
+        var k = document.getElementById('nk').value.trim();
+        var l = document.getElementById('nl').value.trim();
+        if (!k || !l) { say('键和显示名都要填'); return; }
+        post('/api/admin/lb/options', { opt_key: k, label: l, delta: +document.getElementById('nd').value || 0 }, function (err) {
+          if (err) { say('创建失败：' + err.message); return; }
+          say('已创建', true); renderOptions();
+        });
+      });
+    });
+  }
+
+  /* ——— 联系方式 ——— */
+  function renderContact() {
+    view.innerHTML = '<div class="lb-empty">加载中…</div>';
+    get('/api/admin/lb/contact', function (err, d) {
+      if (err) { view.innerHTML = '<div class="lb-empty">加载失败：' + esc(err.message) + '</div>'; return; }
+      view.innerHTML = '<section class="lb-panel" style="max-width:640px">' +
+        '<h2>联系方式 <small>前台尺码区的两个图标按钮</small></h2>' +
+        '<div class="lb-row"><label>WhatsApp 号码</label>' +
+          '<input id="c_wa" value="' + esc(d.whatsapp_number) + '" placeholder="纯数字，含国家码，如 8613800138000"></div>' +
+        '<div class="lb-row"><label>Telegram 用户名</label>' +
+          '<input id="c_tg" value="' + esc(d.telegram_username) + '" placeholder="不带 @，如 xielan_atelier"></div>' +
+        '<div class="lb-bar"><button class="lb-btn" id="saveContact">保存</button>' +
+        '<span style="font-size:12px;color:#777">留空时前台仍显示图标，点击提示「联系方式尚未配置」</span></div>' +
+      '</section>';
+      document.getElementById('saveContact').addEventListener('click', function () {
+        put('/api/admin/lb/contact', {
+          whatsapp_number: document.getElementById('c_wa').value,
+          telegram_username: document.getElementById('c_tg').value
+        }, function (e2) {
+          if (e2) { say('保存失败：' + e2.message); return; }
+          say('联系方式已保存，刷新前台即可生效', true);
+        });
+      });
+    });
+  }
+
+  var lo = document.getElementById('logoutBtn');
+  if (lo) lo.addEventListener('click', function () {
+    fetch('/admin/logout', { method: 'POST', headers: { 'X-CSRF-Token': csrf() } })
+      .then(function () { location.href = '/admin/login'; });
+  });
+
+  /* 表单改动标记 (只挂一次: view 本身不会被替换, 换的是它的内容) */
+  view.addEventListener('input', markDirty, true);
+  view.addEventListener('change', function (e) {
+    markDirty(e);
+    if (e.target && e.target.dataset && e.target.dataset.oid) refreshOptMarks();
+  }, true);
+
+  showView('looks');
+})();
+</script>
+</body>
+</html>

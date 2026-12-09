@@ -10,6 +10,7 @@
 
 from flask import Blueprint, current_app, request
 
+from .db import get_db
 from .errors import ApiError, error_response, ok
 from .services import (
     add_to_bag,
@@ -46,14 +47,51 @@ def health():
 def get_contact_route():
     """GET /api/contact: 返回 WhatsApp 号码与 Telegram 用户名.
 
-    均来自环境变量 (WHATSAPP_NUMBER / TELEGRAM_USERNAME), 未配置时
-    为空字符串; 前端此时仍显示图标, 链接为占位 "#".
+    优先读 lb_contact 表 (后台可改); 表里为空时回退到环境变量
+    (WHATSAPP_NUMBER / TELEGRAM_USERNAME)。都未配置时返回空字符串,
+    前端此时仍显示图标, 链接为占位 "#"。
     """
     config = current_app.config["FUYUXI_CONFIG"]
+    row = get_db().execute(
+        "SELECT whatsapp_number, telegram_username FROM lb_contact WHERE id=1"
+    ).fetchone()
+    wa = (row or {}).get("whatsapp_number") or config.whatsapp_number
+    tg = (row or {}).get("telegram_username") or config.telegram_username
     return ok({
-        "whatsapp_number": config.whatsapp_number,
-        "telegram_username": config.telegram_username,
+        "whatsapp_number": wa,
+        "telegram_username": tg,
     })
+
+
+@api_bp.route("/lookbook", methods=["GET"])
+def get_lookbook_route():
+    """GET /api/lookbook: 完全体 lookbook 的全部数据 (来自数据库).
+
+    返回 {"code":0,"message":"ok","data":{...}}, data 的键与
+    web/lookbook/js 里的数据变量一一对应, 前端启动时加载一次.
+
+    商品数据 (looks / urls / main_feats / details / cw_data / opts)
+    从 lb_* 规范表组装; 其余数据块 (str / txm / clabm / curs /
+    materials / scenes / step_starts / dirs) 仍在 lookbook_data 表。
+    后台改完刷新页面即生效.
+    """
+    import json
+
+    from .lookbook_store import build_lookbook_payload
+
+    rows = get_db().execute(
+        "SELECT `key`, payload FROM lookbook_data"
+    ).fetchall()
+    data = {row["key"]: row["payload"] for row in rows}
+    # payload 是 JSON 列, mysql-connector 可能返回 str 或已解析对象.
+    for key, value in list(data.items()):
+        if isinstance(value, str):
+            data[key] = json.loads(value)
+    # 商品相关的键以 lb_* 表为准 (后台可视化编辑的结果)
+    for key in ("looks", "urls", "main_feats", "details", "cw_data", "opts"):
+        data.pop(key, None)
+    data.update(build_lookbook_payload())
+    return ok(data)
 
 
 @api_bp.route("/looks", methods=["GET"])

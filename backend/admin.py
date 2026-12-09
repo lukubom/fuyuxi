@@ -53,6 +53,7 @@ from .config import (
     ADMIN_UPLOAD_EXTENSIONS,
     ADMIN_UPLOAD_MAX_BYTES,
 )
+from .db import get_db
 from .errors import ApiError, error_response, ok
 from .services import (
     create_colourway,
@@ -247,27 +248,93 @@ def logout_submit():
     return redirect(url_for("admin.login_page"))
 
 
-# ---- 后台页面 (单页应用: 三个路由返回同一个 admin.html) ----
+# ---- 后台页面 ----
+# 后台只有一个入口: /admin -> /admin/lookbook (web/admin-lookbook.html)。
+# 旧版后台 (web/admin.html, 管 looks/colourways/look_regions 三张旧表) 不再
+# 挂导航, 文件与旧接口保留, 登录后仍可直接打开 /admin.html 作备份用。
 
 @admin_bp.route("/admin", methods=["GET"])
 def admin_index():
-    """GET /admin: 商品列表页."""
-    return _set_csrf_cookie(send_from_directory(WEB_DIR, "admin.html"))
+    """GET /admin: 跳到唯一的商品管理页."""
+    return redirect(url_for("admin.admin_lookbook"))
 
 
 @admin_bp.route("/admin/products/new", methods=["GET"])
 def admin_new():
-    """GET /admin/products/new: 新建页 (二选一: 新配色 / 全新款型)."""
+    """GET /admin/products/new: 旧版新建页 (保留备份)."""
     return _set_csrf_cookie(send_from_directory(WEB_DIR, "admin.html"))
 
 
 @admin_bp.route("/admin/products/<look_id>/edit", methods=["GET"])
 def admin_edit(look_id):  # noqa: ANN001, ANN202
-    """GET /admin/products/<id>/edit: 编辑页 (含圈选区域)."""
+    """GET /admin/products/<id>/edit: 旧版编辑页 (保留备份)."""
     return _set_csrf_cookie(send_from_directory(WEB_DIR, "admin.html"))
 
 
+@admin_bp.route("/admin/lookbook", methods=["GET"])
+def admin_lookbook():
+    """GET /admin/lookbook: 商品管理页 (展品 / 定制选项 / 联系方式)."""
+    return _set_csrf_cookie(send_from_directory(WEB_DIR, "admin-lookbook.html"))
+
+
 # ---- 后台接口 ----
+
+# ---- 完全体 lookbook 数据管理接口 ----
+# 数据存在 lookbook_data 表的 JSON 列, 前端 /api/lookbook 读同一张表;
+# 这里改完, 网站刷新即生效, 不用重建镜像/重启容器.
+
+
+@admin_bp.route("/api/admin/lookbook", methods=["GET"])
+def admin_list_lookbook_data():
+    """GET /api/admin/lookbook: 列出所有数据块 (键/大小/更新时间)."""
+    rows = get_db().execute(
+        "SELECT `key`, JSON_LENGTH(payload) AS item_count, updated_at"
+        " FROM lookbook_data ORDER BY `key`"
+    ).fetchall()
+    return ok([{
+        "key": row["key"],
+        "item_count": row["item_count"],
+        "updated_at": row["updated_at"].isoformat() if row["updated_at"] else None,
+    } for row in rows])
+
+
+@admin_bp.route("/api/admin/lookbook/<key>", methods=["GET"])
+def admin_get_lookbook_data(key):  # noqa: ANN001
+    """GET /api/admin/lookbook/<key>: 取某数据块的 JSON."""
+    import json
+    row = get_db().execute(
+        "SELECT payload FROM lookbook_data WHERE `key`=%s", (key,)
+    ).fetchone()
+    if not row:
+        raise ApiError(404, "Data block not found.")
+    payload = row["payload"]
+    if isinstance(payload, str):
+        payload = json.loads(payload)
+    return ok({"key": key, "payload": payload})
+
+
+@admin_bp.route("/api/admin/lookbook/<key>", methods=["PUT"])
+def admin_put_lookbook_data(key):  # noqa: ANN001
+    """PUT /api/admin/lookbook/<key>: 更新某数据块 (body 为 JSON 值).
+
+    请求体直接是数据值 (数组/对象), 不含包装; 前端编辑框里粘贴 JSON.
+    """
+    import json
+    payload = request.get_json(silent=True)
+    if payload is None:
+        raise ApiError(400, "Request body must be valid JSON.")
+    db = get_db()
+    exists = db.execute(
+        "SELECT 1 FROM lookbook_data WHERE `key`=%s", (key,)
+    ).fetchone()
+    if not exists:
+        raise ApiError(404, "Data block not found.")
+    db.execute(
+        "UPDATE lookbook_data SET payload=%s WHERE `key`=%s",
+        (json.dumps(payload, ensure_ascii=False), key),
+    )
+    db.commit()
+    return ok({"key": key, "updated": True}, "Lookbook data updated.")
 
 def _json_body() -> dict:
     """取 JSON 请求体, 不是对象时报 400."""
@@ -418,6 +485,171 @@ def admin_upload():
     return ok({"path": f"assets/uploads/{safe_name}",
                "url": f"/assets/uploads/{safe_name}"},
               "Image uploaded.")
+
+
+# ====================================================================
+# 完全体 lookbook 商品后台 (/api/admin/lb/*)
+# 数据在 lb_* 表; 前端页面是 web/admin-lookbook.html.
+# 业务逻辑在 backend/lookbook_admin.py, 这里只做路由与 JSON 信封.
+# ====================================================================
+from . import lookbook_admin as lb  # noqa: E402
+
+
+@admin_bp.route("/api/admin/lb/looks", methods=["GET"])
+def lb_list_looks():
+    """GET /api/admin/lb/looks: 商品列表 (含颜色数 / 热点数)."""
+    return ok(lb.list_looks())
+
+
+@admin_bp.route("/api/admin/lb/looks", methods=["POST"])
+def lb_create_look():
+    """POST /api/admin/lb/looks: 新建商品 (连带一个单品 + 第一个颜色)."""
+    return ok(lb.create_look(_json_body()), "Look created.", 201)
+
+
+@admin_bp.route("/api/admin/lb/looks/<int:look_id>", methods=["GET"])
+def lb_get_look(look_id):
+    """GET /api/admin/lb/looks/<id>: 商品详情 (单品 / 颜色 / 变体 / 热点 / 特征 / 选项)."""
+    return ok(lb.get_look(look_id))
+
+
+@admin_bp.route("/api/admin/lb/looks/<int:look_id>", methods=["PUT", "PATCH"])
+def lb_update_look(look_id):
+    """PUT /api/admin/lb/looks/<id>: 改商品基本信息."""
+    return ok(lb.update_look(look_id, _json_body()), "Look updated.")
+
+
+@admin_bp.route("/api/admin/lb/looks/<int:look_id>", methods=["DELETE"])
+def lb_delete_look(look_id):
+    """DELETE /api/admin/lb/looks/<id>: 删商品 (级联删单品 / 颜色 / 热点)."""
+    return ok(lb.delete_look(look_id), "Look deleted.")
+
+
+@admin_bp.route("/api/admin/lb/looks/<int:look_id>/items", methods=["POST"])
+def lb_create_item(look_id):
+    """POST /api/admin/lb/looks/<id>/items: 加单品."""
+    return ok(lb.create_item(look_id, _json_body()), "Item created.", 201)
+
+
+@admin_bp.route("/api/admin/lb/items/<int:item_id>", methods=["PUT", "PATCH"])
+def lb_update_item(item_id):
+    """PUT /api/admin/lb/items/<id>: 改单品."""
+    return ok(lb.update_item(item_id, _json_body()), "Item updated.")
+
+
+@admin_bp.route("/api/admin/lb/items/<int:item_id>", methods=["DELETE"])
+def lb_delete_item(item_id):
+    """DELETE /api/admin/lb/items/<id>: 删单品."""
+    return ok(lb.delete_item(item_id), "Item deleted.")
+
+
+@admin_bp.route("/api/admin/lb/items/<int:item_id>/colourways", methods=["POST"])
+def lb_create_colourway(item_id):
+    """POST /api/admin/lb/items/<id>/colourways: 给已有单品加颜色 (新模特图)."""
+    return ok(lb.create_colourway(item_id, _json_body()), "Colourway created.", 201)
+
+
+@admin_bp.route("/api/admin/lb/colourways/<int:cw_id>", methods=["PUT", "PATCH"])
+def lb_update_colourway(cw_id):
+    """PUT /api/admin/lb/colourways/<id>: 改颜色."""
+    return ok(lb.update_colourway(cw_id, _json_body()), "Colourway updated.")
+
+
+@admin_bp.route("/api/admin/lb/colourways/<int:cw_id>", methods=["DELETE"])
+def lb_delete_colourway(cw_id):
+    """DELETE /api/admin/lb/colourways/<id>: 删颜色 (最后一个不许删)."""
+    return ok(lb.delete_colourway(cw_id), "Colourway deleted.")
+
+
+@admin_bp.route("/api/admin/lb/colourways/<int:cw_id>/variants", methods=["POST"])
+def lb_upsert_variant(cw_id):
+    """POST /api/admin/lb/colourways/<id>/variants: 加 / 改变体 (无袖等)."""
+    return ok(lb.upsert_variant(cw_id, _json_body()), "Variant saved.")
+
+
+@admin_bp.route("/api/admin/lb/variants/<int:variant_id>", methods=["DELETE"])
+def lb_delete_variant(variant_id):
+    """DELETE /api/admin/lb/variants/<id>: 删变体."""
+    return ok(lb.delete_variant(variant_id), "Variant deleted.")
+
+
+@admin_bp.route("/api/admin/lb/looks/<int:look_id>/hotspots", methods=["POST"])
+def lb_create_hotspot(look_id):
+    """POST /api/admin/lb/looks/<id>/hotspots: 加热点 (圈选后调这个)."""
+    return ok(lb.create_hotspot(look_id, _json_body()), "Hotspot created.", 201)
+
+
+@admin_bp.route("/api/admin/lb/hotspots/<int:hotspot_id>", methods=["PUT", "PATCH"])
+def lb_update_hotspot(hotspot_id):
+    """PUT /api/admin/lb/hotspots/<id>: 改热点 (含拖动后的坐标)."""
+    return ok(lb.update_hotspot(hotspot_id, _json_body()), "Hotspot updated.")
+
+
+@admin_bp.route("/api/admin/lb/hotspots/<int:hotspot_id>", methods=["DELETE"])
+def lb_delete_hotspot(hotspot_id):
+    """DELETE /api/admin/lb/hotspots/<id>: 删热点."""
+    return ok(lb.delete_hotspot(hotspot_id), "Hotspot deleted.")
+
+
+@admin_bp.route("/api/admin/lb/looks/<int:look_id>/feats", methods=["POST"])
+def lb_create_feat(look_id):
+    """POST /api/admin/lb/looks/<id>/feats: 加特征标签."""
+    return ok(lb.create_feat(look_id, _json_body()), "Feat created.", 201)
+
+
+@admin_bp.route("/api/admin/lb/feats/<int:feat_id>", methods=["DELETE"])
+def lb_delete_feat(feat_id):
+    """DELETE /api/admin/lb/feats/<id>: 删特征标签."""
+    return ok(lb.delete_feat(feat_id), "Feat deleted.")
+
+
+@admin_bp.route("/api/admin/lb/options", methods=["GET"])
+def lb_list_options():
+    """GET /api/admin/lb/options: 定制选项字典."""
+    return ok(lb.list_options())
+
+
+@admin_bp.route("/api/admin/lb/options", methods=["POST"])
+def lb_create_option():
+    """POST /api/admin/lb/options: 新建定制选项 (如 花边 / 布料)."""
+    return ok(lb.create_option(_json_body()), "Option created.", 201)
+
+
+@admin_bp.route("/api/admin/lb/options/<int:option_id>", methods=["PUT", "PATCH"])
+def lb_update_option(option_id):
+    """PUT /api/admin/lb/options/<id>: 改定制选项."""
+    return ok(lb.update_option(option_id, _json_body()), "Option updated.")
+
+
+@admin_bp.route("/api/admin/lb/options/<int:option_id>", methods=["DELETE"])
+def lb_delete_option(option_id):
+    """DELETE /api/admin/lb/options/<id>: 删定制选项."""
+    return ok(lb.delete_option(option_id), "Option deleted.")
+
+
+@admin_bp.route("/api/admin/lb/colourways/<int:cw_id>/options", methods=["PUT"])
+def lb_set_colourway_options(cw_id):
+    """PUT /api/admin/lb/colourways/<id>/options: 整批设该颜色可用的选项."""
+    return ok(lb.set_colourway_options(cw_id, _json_body()),
+              "Colourway options updated.")
+
+
+@admin_bp.route("/api/admin/lb/contact", methods=["GET"])
+def lb_get_contact():
+    """GET /api/admin/lb/contact: 联系方式."""
+    return ok(lb.get_contact())
+
+
+@admin_bp.route("/api/admin/lb/contact", methods=["PUT", "PATCH"])
+def lb_update_contact():
+    """PUT /api/admin/lb/contact: 改联系方式 (WhatsApp / Telegram)."""
+    return ok(lb.update_contact(_json_body()), "Contact updated.")
+
+
+@admin_bp.route("/api/admin/lb/upload", methods=["POST"])
+def lb_upload_model_image():
+    """POST /api/admin/lb/upload: 上传模特图到 web/lookbook/media/."""
+    return ok(lb.upload_model_image(), "Image uploaded.")
 
 
 @admin_bp.errorhandler(ApiError)
