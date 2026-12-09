@@ -2,8 +2,8 @@
 """fuyuxi 主程序入口.
 
 用途: 加载 .env, 必选启动 Go 媒体服务 (后端 Go + Python 双组件),
-再创建 Flask 应用, 在本机 HOST:PORT 上运行开发服务器.
-Go 缺失、构建失败或健康检查超时时直接退出, 绝不只跑 Flask.
+再创建 Flask 应用, 在 HOST:PORT 上提供服务 (容器内为 0.0.0.0:5000).
+Go 二进制由镜像构建阶段编好, 缺失或健康检查超时时直接退出.
 Go 生命周期全部在 backend/go_runner.py, 本文件只做组装与启动.
 作者: Xi (占位)
 日期: 2026-12-08
@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 
 
 def main() -> None:
-    """程序入口: 配置日志, 必选启动 Go 服务, 再运行 Flask 开发服务器."""
+    """程序入口: 配置日志, 必选启动 Go 服务, 再运行 Flask."""
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",

@@ -135,7 +135,7 @@ class Config:
     - 设置时优先使用, 必须是 mysql:// 协议.
     - 未设置时按 MYSQL_HOST / MYSQL_PORT / MYSQL_DATABASE /
       MYSQL_USER / MYSQL_PASSWORD 拼出 (默认 host=mysql, 即 Docker 内
-      的 MySQL 服务名, 本地手动跑时把 MYSQL_HOST 改为 127.0.0.1).
+      的 MySQL 服务名; 本项目仅支持 Docker 启动, 无需改此项).
     """
 
     def __init__(self) -> None:
@@ -192,10 +192,9 @@ class Config:
         self.db_seed_on_start: bool = _get_bool("DB_SEED_ON_START", True)
         self.host: str = os.getenv("HOST", DEFAULT_HOST)
         self.port: int = _get_int("PORT", DEFAULT_PORT)
-        # Go 媒体服务必选: 无 GO_MEDIA_ENABLED 开关, 始终启动.
+        # Go 媒体服务必选: 二进制由镜像构建阶段编好, 这里只启动不构建.
         self.go_media_port: int = _get_int("GO_MEDIA_PORT", DEFAULT_GO_MEDIA_PORT)
         self.go_media_bin: str = os.getenv("GO_MEDIA_BIN", DEFAULT_GO_MEDIA_BIN)
-        self.go_build_on_start: bool = _get_bool("GO_BUILD_ON_START", True)
         self.go_media_dir: str = os.getenv("GO_MEDIA_DIR", DEFAULT_MEDIA_DIR)
         # 联系方式 (前端页眉/页脚图标用): 未配置时为空字符串,
         # 图标仍显示, 链接为占位 "#". 代码中不写任何真实号码/用户名.

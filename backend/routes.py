@@ -47,7 +47,7 @@ _PROXY_REQUEST_HEADERS = ("Range", "If-None-Match")
 
 @pages_bp.route("/")
 def index():
-    """首页: 返回 web/index.html (OBVERSE 前端入口)."""
+    """首页: 返回 web/index.html (缬岚 XIELAN 前端入口)."""
     return send_from_directory(WEB_DIR, "index.html")
 
 

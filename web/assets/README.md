@@ -1,6 +1,6 @@
 # web/assets — 媒体文件说明
 
-本目录所有文件均为 OBVERSE 站内媒体, 由前端以相对路径引用,
+本目录所有文件均为 缬岚 XIELAN 站内媒体, 由前端以相对路径引用,
 例如 `assets/home-seg1.mp4`、`assets/look-xiangyunsha.webp`,
 永不使用绝对路径 (`/assets/...`) 与外链 (`http...`)。
 

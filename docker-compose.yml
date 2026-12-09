@@ -1,29 +1,39 @@
 # fuyuxi 服务编排: app (Flask + Go 媒体服务) + mysql (MySQL 8)
+# 本项目的唯一启动方式就是 Docker Compose (不支持本地裸跑), 见 README.md.
 # 布局选择: Go 媒体服务不拆成单独容器, 由 main.py 在 app 容器内
-# 以子进程启动 (同一容器内走 127.0.0.1:8081), 与本地跑法一致,
-# 少一次跨容器网络跳转, 也少一个服务的健康检查与端口映射.
+# 以子进程启动 (同一容器内走 127.0.0.1:8081), 少一次跨容器网络跳转, 也少一个服务的健康检查与端口映射.
 # app 对宿主机暴露 5000 (Flask); MySQL 只映射 127.0.0.1:3306
 # (回环地址, 仅供本机测试连库用, 局域网/外网连不上), app 容器
 # 内仍走 fuyuxi-net 内部网络访问 mysql 服务.
 # 注意: 不设固定 container_name, 同一份 compose 可同时起多套
 # (项目名不同即可, 如 docker compose -p fuyuxi2 up -d)。
-# 启动: cp -n .env.example .env (填好密钥) 后 docker compose up -d
+# 启动: cp -n .env.example .env (填好密钥) 后 docker compose up -d --build
 # 停止: docker compose down (mysql_data 与 uploads_data 卷保留,
 # 数据不丢); 彻底清库: docker compose down -v (删卷, 种子数据会重建)。
+#
+# 镜像加速: Dockerfile 的 FROM (golang / python) 与下方 mysql 镜像默认走
+# 国内镜像源 docker.m.daocloud.io (DaoCloud, 无需配置 daemon.json).
+# 若该源不可用, 在 .env 里按需覆盖下面三个变量即可 (详见 .env.example):
+#   GO_BASE_IMAGE, PY_BASE_IMAGE, MYSQL_IMAGE
+# 例如改回官方源: MYSQL_IMAGE=mysql:8.0 (前提是本机已配好 registry-mirrors).
 
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        # 基础镜像与 pip 源: 默认国内源, 可在 .env 覆盖 (BuildKit 下 ARG 需在这里声明).
+        GO_BASE_IMAGE: ${GO_BASE_IMAGE:-docker.m.daocloud.io/library/golang:1.21.13-bookworm}
+        PY_BASE_IMAGE: ${PY_BASE_IMAGE:-docker.m.daocloud.io/library/python:3.12-slim-bookworm}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.tuna.tsinghua.edu.cn/simple}
     restart: unless-stopped
     ports:
       - "5000:5000"
     env_file:
       - .env
     environment:
-      # 容器内 Flask 必须监听 0.0.0.0 (覆盖 .env 里本地用的 127.0.0.1).
+      # 容器内 Flask 监听 0.0.0.0 (覆盖 .env 里的 HOST).
       HOST: "0.0.0.0"
-      # 运行时镜像里没有 go 工具链, 二进制已在构建阶段编好, 不重建.
-      GO_BUILD_ON_START: "false"
     volumes:
       # 后台上传图是运行时数据: 挂命名卷, 镜像重建/容器删除后仍保留.
       # 备份见 docs/admin.md.
@@ -41,7 +51,8 @@ services:
       - fuyuxi-net
 
   mysql:
-    image: mysql:8.0
+    # 默认走国内镜像源; .env 里 MYSQL_IMAGE 可覆盖 (如改回 mysql:8.0).
+    image: ${MYSQL_IMAGE:-docker.m.daocloud.io/library/mysql:8.0}
     restart: unless-stopped
     # 只映射回环地址: 本机测试可用, 外部连不上.
     ports:
@@ -68,5 +79,6 @@ volumes:
 
 networks:
   fuyuxi-net:
-    # 内部网络: 容器之间互通, 不出宿主机.
-    internal: true
+    # 容器之间通过服务名互通; MySQL 端口只绑 127.0.0.1, 外部连不上.
+    # 注意: 不能设 internal: true —— 那会切断宿主机到容器的端口映射,
+    # 导致 http://localhost:5000 打不开.

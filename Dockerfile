@@ -6,9 +6,20 @@
 # 与原来本地跑法一致. MySQL 是 compose 里的独立 mysql 服务.
 # 构建: docker compose build / docker build -t fuyuxi .
 # 运行: docker compose up -d (见 docker-compose.yml 与 README.md).
+#
+# 镜像加速: 基础镜像默认走国内源 docker.m.daocloud.io (DaoCloud),
+# pip 默认走清华 PyPI. 三者都可在 .env 覆盖 (见 .env.example /
+# docker-compose.yml 的 build.args), 源不可用时改回官方即可.
+
+# 基础镜像 ARG 必须在第一个 FROM 之前声明 (全局作用域); 声明在某个
+# stage 内部的 ARG 对后面的 FROM 不可见, 会报 "base name should not be blank".
+# 值由 compose build.args 传入, 独立 docker build 时用这里的国内源默认值.
+ARG GO_BASE_IMAGE=docker.m.daocloud.io/library/golang:1.21.13-bookworm
+ARG PY_BASE_IMAGE=docker.m.daocloud.io/library/python:3.12-slim-bookworm
+ARG PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
 
 # ---------- 阶段 1: 编译 Go 媒体服务 ----------
-FROM golang:1.21.13-bookworm AS go-build
+FROM ${GO_BASE_IMAGE} AS go-build
 WORKDIR /build
 COPY go.mod ./
 COPY cmd/ ./cmd/
@@ -16,18 +27,19 @@ COPY internal/ ./internal/
 RUN CGO_ENABLED=0 go build -o /build/bin/media-server ./cmd/media-server
 
 # ---------- 阶段 2: Python 运行时 ----------
-FROM python:3.12-slim-bookworm
+FROM ${PY_BASE_IMAGE}
 WORKDIR /app
 
-# Python 依赖 (含 mysql-connector-python 与 gunicorn, 不装 MySQL 服务器).
+# Python 依赖 (含 mysql-connector-python, 不装 MySQL 服务器).
+# 默认走清华 PyPI 源; stage 内重新声明 ARG 继承全局值 (compose 可覆盖).
+ARG PIP_INDEX_URL
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -i "${PIP_INDEX_URL}" -r requirements.txt
 
 # 应用代码 + 前端静态资源 + 已编好的 Go 二进制.
 # 注意: .dockerignore 已排除 .env / .venv / .git / bin/,
 # 真实密钥永远不会被 COPY 进镜像.
 COPY main.py ./
-COPY wsgi.py ./
 COPY backend/ ./backend/
 COPY web/ ./web/
 COPY --from=go-build /build/bin/media-server ./bin/media-server
@@ -38,10 +50,6 @@ COPY --from=go-build /build/bin/media-server ./bin/media-server
 ENV PYTHONUNBUFFERED=1 \
     HOST=0.0.0.0 \
     PORT=5000
-# 注意: GO_BUILD_ON_START 不在这里设默认值, 唯一来源是 compose
-# (false, 二进制已编好) 与 .env.example (true, 本地运行时用);
-# Dockerfile 里设了就会与 compose 的值打架, 以 Dockerfile 为准
-# 反而让本地 .env 的 true 失效, 所以这里不设.
 EXPOSE 5000
 
 # 非 root 运行 (5000/8081 均大于 1024, 不需要 root).
@@ -52,7 +60,6 @@ USER app
 HEALTHCHECK --interval=10s --timeout=5s --retries=5 --start-period=30s \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"
 
-# 生产 (FLASK_ENV=production) 跑 gunicorn + wsgi:app, 其余跑
-# python main.py (开发服务器)。wsgi.py 导入时即启动 Go 媒体服务
-# (与 main.py 一致: Go 是必选组件), 所以两种模式都会起 Go。
-CMD ["sh", "-c", "if [ \"$FLASK_ENV\" = \"production\" ]; then exec gunicorn --bind \"0.0.0.0:${PORT:-5000}\" wsgi:app; else exec python main.py; fi"]
+# 唯一入口: python main.py。main.py 必选启动 Go 媒体服务, 再运行 Flask,
+# 监听 HOST:PORT (compose 固定为 0.0.0.0:5000)。不再区分开发/生产入口。
+CMD ["python", "main.py"]

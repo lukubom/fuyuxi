@@ -5,7 +5,5 @@ Flask>=3.0,<4.0
 python-dotenv>=1.0,<2.0
 # MySQL 驱动 (8.4.0 已在 PyPI 验证存在, 锁定 8.x 大版本)
 mysql-connector-python>=8.4.0,<9.0
-# 生产服务器: FLASK_ENV=production 时 Dockerfile 用 gunicorn 跑 wsgi:app
-gunicorn>=21.0,<22.0
 # 测试依赖
 pytest>=8.0,<9.0

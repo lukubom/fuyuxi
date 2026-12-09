@@ -1,4 +1,4 @@
-/* OBVERSE 管理后台前端 (单页应用, 无构建, 纯原生 JS).
+/* 缬岚 XIELAN 管理后台前端 (单页应用, 无构建, 纯原生 JS).
    三个视图按路径切换: /admin 列表, /admin/products/new 新建,
    /admin/products/<id>/edit 编辑. 所有数据走 /api/admin/*,
    数据库是唯一事实来源. */
