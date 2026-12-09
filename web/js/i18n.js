@@ -23,6 +23,18 @@ export var I18N = {
     emptyDyes: "No dyes listed yet.", emptyCraft: "No craft steps listed yet.",
     bagEmpty: "Bag is empty.", bagUnavailable: "no longer available",
     noResults: "No results.", indexLooks: "Looks",
+    searchPlaceholder: "Search looks, materials…",
+    bagTotal: "Total: {total} USD", addToBagFailed: "Couldn't add to bag. Please try again.",
+    remove: "Remove", clearBag: "Clear bag",
+    clearBagConfirm: "Remove everything from the bag?",
+    stepTitles: ["Select the silk", "Stitch", "Tie the fish-roe",
+      "Dye in indigo", "Cut the thread", "The gown"],
+    stepDescs: ["White mulberry silk satin, laid flat on bluestone.",
+      "Needle and thread: hand stitching along the design draft.",
+      "Hook-made fish-roe points, stone wrapped in cotton thread.",
+      "The cloth lies flat in the copper pot, oxidising into indigo.",
+      "Scissors cut the thread; the pattern is revealed.",
+      "The finished tie-dye gown, card No. 027."],
     materials: "Materials", scenes: "Scenes", aboutUs: "About Us",
     aboutText: "OBVERSE is a lookbook for intangible-heritage couture: fish-roe shibori and stitch shibori, stitched by hand from a design draft, dyed in indigo, dried in open air. Each gown is one of one.",
     inMotion: "In Motion", portrait: "Portrait", addToBag: "Add to Bag",
@@ -40,6 +52,18 @@ export var I18N = {
     emptyDyes: "暂无染料。", emptyCraft: "暂无工艺步骤。",
     bagEmpty: "购物袋是空的。", bagUnavailable: "已下架",
     noResults: "没有找到相关结果。", indexLooks: "造型",
+    searchPlaceholder: "搜索造型、面料…",
+    bagTotal: "总计: {total} 美元", addToBagFailed: "加入购物袋失败, 请重试。",
+    remove: "移除", clearBag: "清空购物袋",
+    clearBagConfirm: "确定清空购物袋吗?",
+    stepTitles: ["挑选丝绸", "缝制", "扎鱼子缬",
+      "靛蓝浸染", "剪线", "成品长裙"],
+    stepDescs: ["白色桑蚕丝缎, 平铺在青石板上。",
+      "针与线: 按设计图手工缝制。",
+      "钩针做鱼子缬点, 棉线裹石。",
+      "布平铺在铜锅中, 氧化成靛蓝。",
+      "剪刀剪断丝线, 图案显现。",
+      "扎染成品长裙, 卡片 No. 027。"],
     materials: "面料", scenes: "场景", aboutUs: "关于我们",
     aboutText: "OBVERSE 是非遗高级定制图鉴: 鱼子缬与缝绞, 按设计图手工缝制, 靛蓝浸染, 露天晾干, 每件仅此一件。",
     inMotion: "动态", portrait: "肖像", addToBag: "加入购物袋",
@@ -57,6 +81,18 @@ export var I18N = {
     emptyDyes: "Noch keine Färbemittel.", emptyCraft: "Noch keine Arbeitsschritte.",
     bagEmpty: "Die Tasche ist leer.", bagUnavailable: "nicht mehr verfügbar",
     noResults: "Keine Ergebnisse.", indexLooks: "Looks",
+    searchPlaceholder: "Looks, Materialien suchen…",
+    bagTotal: "Gesamt: {total} USD", addToBagFailed: "Konnte nicht zur Tasche hinzugefügt werden. Bitte erneut versuchen.",
+    remove: "Entfernen", clearBag: "Tasche leeren",
+    clearBagConfirm: "Wirklich alles aus der Tasche entfernen?",
+    stepTitles: ["Seide wählen", "Nähen", "Fischrogen binden",
+      "In Indigo färben", "Faden schneiden", "Das Kleid"],
+    stepDescs: ["Weiße Maulbeerseide, flach auf Blaustein gelegt.",
+      "Nadel und Faden: Handnaht nach Entwurf.",
+      "Fischrogen-Punkte mit Haken, Stein in Baumwollfaden gewickelt.",
+      "Das Tuch liegt flach im Kupfertopf und oxidiert zu Indigo.",
+      "Die Schere schneidet den Faden; das Muster erscheint.",
+      "Das fertige Shibori-Kleid, Karte Nr. 027."],
     materials: "Materialien", scenes: "Szenen", aboutUs: "Über uns",
     aboutText: "OBVERSE ist ein Lookbook für Couture des immateriellen Kulturerbes: Fischrogen-Shibori und Näh-Shibori, von Hand nach Entwurf genäht, in Indigo gefärbt, an der Luft getrocknet. Jedes Kleid ein Einzelstück.",
     inMotion: "In Bewegung", portrait: "Porträt", addToBag: "In die Tasche",
@@ -64,15 +100,27 @@ export var I18N = {
     whatsapp: "WhatsApp", telegram: "Telegram", comingSoon: "Bald verfügbar" },
 };
 
-var currentLang = localStorage.getItem(LANG_KEY) || DEFAULT_LANG;
+/* localStorage 在隐私模式等环境下可能抛错, 读不到就用默认语言. */
+var currentLang = DEFAULT_LANG;
+try {
+  currentLang = localStorage.getItem(LANG_KEY) || DEFAULT_LANG;
+} catch (e) { currentLang = DEFAULT_LANG; }
 
 export function getLang() {
   return currentLang;
 }
 
+/* 当前语言下第 step 步的标题/描述 (1-based). */
+export function stepText(step) {
+  var dict = I18N[currentLang] || I18N.en;
+  var titles = dict.stepTitles || I18N.en.stepTitles;
+  var descs = dict.stepDescs || I18N.en.stepDescs;
+  return { title: titles[step - 1] || "", desc: descs[step - 1] || "" };
+}
+
 export function applyLang(lang) {
   currentLang = I18N[lang] ? lang : DEFAULT_LANG;
-  localStorage.setItem(LANG_KEY, currentLang);
+  try { localStorage.setItem(LANG_KEY, currentLang); } catch (e) { /* 忽略写入失败 */ }
   document.documentElement.lang = currentLang;
   $("langBtn").textContent = currentLang.toUpperCase() + " ▾";
   var dict = I18N[currentLang];
@@ -80,6 +128,11 @@ export function applyLang(lang) {
     var key = el.dataset.i18n;
     if (dict[key]) { el.textContent = dict[key]; }
   });
+  /* 搜索框 placeholder 没有 data-i18n 文本节点, 在此单独翻译. */
+  var searchInput = $("searchInput");
+  if (searchInput) {
+    searchInput.placeholder = dict.searchPlaceholder || I18N.en.searchPlaceholder;
+  }
   /* 通知联系图标等 JS 维护的文案刷新 (如未开通提示的当前语言标题). */
   document.dispatchEvent(new CustomEvent("obverse:lang", { detail: { lang: currentLang } }));
 }

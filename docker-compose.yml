@@ -2,16 +2,18 @@
 # 布局选择: Go 媒体服务不拆成单独容器, 由 main.py 在 app 容器内
 # 以子进程启动 (同一容器内走 127.0.0.1:8081), 与本地跑法一致,
 # 少一次跨容器网络跳转, 也少一个服务的健康检查与端口映射.
-# app 只对宿主机暴露 5000 (Flask); MySQL 不映射任何端口, 只能
-# 在 fuyuxi-net 内部网段被 app 访问, 外部连不上.
-# 启动: cp .env.example .env (填好密钥) 后 docker compose up -d
-# 停止: docker compose down (mysql_data 卷保留, 数据不丢);
-# 彻底清库: docker compose down -v (删卷, 种子数据会重建).
+# app 对宿主机暴露 5000 (Flask); MySQL 只映射 127.0.0.1:3306
+# (回环地址, 仅供本机测试连库用, 局域网/外网连不上), app 容器
+# 内仍走 fuyuxi-net 内部网络访问 mysql 服务.
+# 注意: 不设固定 container_name, 同一份 compose 可同时起多套
+# (项目名不同即可, 如 docker compose -p fuyuxi2 up -d)。
+# 启动: cp -n .env.example .env (填好密钥) 后 docker compose up -d
+# 停止: docker compose down (mysql_data 与 uploads_data 卷保留,
+# 数据不丢); 彻底清库: docker compose down -v (删卷, 种子数据会重建)。
 
 services:
   app:
     build: .
-    container_name: fuyuxi-app
     restart: unless-stopped
     ports:
       - "5000:5000"
@@ -22,17 +24,28 @@ services:
       HOST: "0.0.0.0"
       # 运行时镜像里没有 go 工具链, 二进制已在构建阶段编好, 不重建.
       GO_BUILD_ON_START: "false"
+    volumes:
+      # 后台上传图是运行时数据: 挂命名卷, 镜像重建/容器删除后仍保留.
+      # 备份见 docs/admin.md.
+      - uploads_data:/app/web/assets/uploads
     depends_on:
       mysql:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=5)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     networks:
       - fuyuxi-net
 
   mysql:
     image: mysql:8.0
-    container_name: fuyuxi-mysql
     restart: unless-stopped
-    # 不映射端口: 只在内部网络供 app 访问.
+    # 只映射回环地址: 本机测试可用, 外部连不上.
+    ports:
+      - "127.0.0.1:3306:3306"
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set in .env}
       MYSQL_DATABASE: ${MYSQL_DATABASE:-fuyuxi}
@@ -41,7 +54,7 @@ services:
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$$MYSQL_ROOT_PASSWORD"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -51,6 +64,7 @@ services:
 
 volumes:
   mysql_data:
+  uploads_data:
 
 networks:
   fuyuxi-net:

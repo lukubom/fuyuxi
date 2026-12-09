@@ -10,6 +10,7 @@ Go 媒体服务为必选后端组件, 不可关闭.
 
 import logging
 import os
+import re
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -29,7 +30,10 @@ DEFAULT_MYSQL_HOST = "mysql"
 DEFAULT_MYSQL_PORT = 3306
 DEFAULT_MYSQL_DATABASE = "fuyuxi"
 DEFAULT_MYSQL_USER = "fuyuxi"
-DEFAULT_MYSQL_PASSWORD = "change-me"
+# MySQL 密码没有安全默认值: 未设置时为空串, 生产环境遇到即拒绝启动.
+DEFAULT_MYSQL_PASSWORD = ""
+# 历史占位值: 一旦在生产环境出现, 同样拒绝启动.
+PLACEHOLDER_PASSWORDS = frozenset({"change-me", "changeme"})
 # 开发环境缺省密钥 (仅开发可用, 生产环境遇到即拒绝启动).
 DEV_SECRET_KEY = "dev-only-change-me"
 # 历史占位值: 一旦在生产环境出现, 同样拒绝启动.
@@ -37,7 +41,6 @@ PLACEHOLDER_SECRET_KEYS = frozenset({
     DEV_SECRET_KEY,
     "change-me-to-a-random-secret-in-production",
 })
-REQUEST_TIMEOUT_SECONDS = 30
 GO_HEALTH_TIMEOUT_SECONDS = 2
 # 管理后台上传限制: 只允许图片, 单文件上限 10 MB.
 ADMIN_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
@@ -67,6 +70,9 @@ def _parse_mysql_url(database_url: str) -> dict:
     """把 mysql://user:password@host:port/db 解析为连接参数.
 
     只返回连接参数, 不记录密码. 非 mysql 协议时抛 ValueError.
+    端口非法 (如超出范围或非数字) 时也抛 ValueError, 并说明原因.
+    库名只允许字母、数字与下划线: 它会被插进 CREATE DATABASE,
+    先校验再放行, 不让任意字符进 SQL.
     """
     parsed = urlparse(database_url)
     if parsed.scheme != "mysql":
@@ -78,12 +84,25 @@ def _parse_mysql_url(database_url: str) -> dict:
         raise ValueError(
             "DATABASE_URL must be mysql://user:password@host:port/database."
         )
+    try:
+        port = parsed.port
+    except ValueError:
+        raise ValueError(
+            "DATABASE_URL has an invalid port: "
+            f"{database_url!r} (port must be a number 0-65535)."
+        ) from None
+    database = parsed.path.lstrip("/")
+    if not re.fullmatch(r"[A-Za-z0-9_]+", database):
+        raise ValueError(
+            "DATABASE_URL database name must contain only letters, "
+            f"digits and underscores (got {database!r})."
+        )
     return {
         "host": parsed.hostname,
-        "port": parsed.port or DEFAULT_MYSQL_PORT,
+        "port": port or DEFAULT_MYSQL_PORT,
         "user": unquote(parsed.username or DEFAULT_MYSQL_USER),
         "password": unquote(parsed.password or ""),
-        "database": parsed.path.lstrip("/"),
+        "database": database,
     }
 
 
@@ -106,7 +125,11 @@ class Config:
     """Flask 应用配置, 全部来自环境变量, 带安全默认值.
 
     SECRET_KEY 规则:
-    - 生产环境 (FLASK_ENV=production) 未设置或为占位值时直接抛错拒绝启动.
+    - FLASK_ENV 只能是 development / testing / production, 其他值
+      直接抛错 (不猜它是生产还是开发).
+    - 生产环境 (FLASK_ENV=production) 未设置或为占位值时直接抛错
+      拒绝启动; MYSQL_PASSWORD / MYSQL_ROOT_PASSWORD /
+      ADMIN_USERNAME / ADMIN_PASSWORD 为空或占位值时同样拒绝启动.
     - 开发环境未设置时用开发缺省值并记一条警告, 密钥值永不记入日志.
     DATABASE_URL 规则:
     - 设置时优先使用, 必须是 mysql:// 协议.
@@ -117,9 +140,15 @@ class Config:
 
     def __init__(self) -> None:
         self.flask_env: str = os.getenv("FLASK_ENV", "development")
+        if self.flask_env not in ("development", "testing", "production"):
+            raise ValueError(
+                "FLASK_ENV must be 'development', 'testing' or "
+                f"'production' (got {self.flask_env!r})."
+            )
+        is_production = self.flask_env == "production"
         secret_key = os.getenv("SECRET_KEY")
         if secret_key is None or secret_key == "":
-            if self.flask_env == "production":
+            if is_production:
                 raise ValueError(
                     "SECRET_KEY is not set. In production, set a random "
                     "SECRET_KEY in .env (generate one with: "
@@ -130,7 +159,7 @@ class Config:
                 "Set SECRET_KEY in .env before production use."
             )
             secret_key = DEV_SECRET_KEY
-        elif self.flask_env == "production" and secret_key in PLACEHOLDER_SECRET_KEYS:
+        elif is_production and secret_key in PLACEHOLDER_SECRET_KEYS:
             raise ValueError(
                 "SECRET_KEY is a placeholder value. In production, set a random "
                 "SECRET_KEY in .env (generate one with: "
@@ -138,6 +167,17 @@ class Config:
             )
         self.secret_key: str = secret_key
         self.secret_key_set: bool = os.getenv("SECRET_KEY") not in (None, "")
+        if is_production:
+            # 生产环境: 数据库与管理员凭据也必须配真实值, 空值或占位值
+            # 与 SECRET_KEY 一样直接拒绝启动 (只记字段名, 不记值).
+            for name in ("MYSQL_PASSWORD", "MYSQL_ROOT_PASSWORD",
+                         "ADMIN_USERNAME", "ADMIN_PASSWORD"):
+                value = os.getenv(name, "")
+                if not value or value in PLACEHOLDER_PASSWORDS:
+                    raise ValueError(
+                        f"{name} is not set (or is a placeholder value). "
+                        "In production, set a real value in .env."
+                    )
         database_url = os.getenv("DATABASE_URL")
         if database_url is None or database_url == "":
             database_url = _build_database_url_from_parts()
@@ -156,7 +196,6 @@ class Config:
         self.go_media_port: int = _get_int("GO_MEDIA_PORT", DEFAULT_GO_MEDIA_PORT)
         self.go_media_bin: str = os.getenv("GO_MEDIA_BIN", DEFAULT_GO_MEDIA_BIN)
         self.go_build_on_start: bool = _get_bool("GO_BUILD_ON_START", True)
-        self.media_dir: str = os.getenv("MEDIA_DIR", DEFAULT_MEDIA_DIR)
         self.go_media_dir: str = os.getenv("GO_MEDIA_DIR", DEFAULT_MEDIA_DIR)
         # 联系方式 (前端页眉/页脚图标用): 未配置时为空字符串,
         # 图标仍显示, 链接为占位 "#". 代码中不写任何真实号码/用户名.

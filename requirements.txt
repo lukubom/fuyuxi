@@ -1,9 +1,11 @@
-# fuyuxi Python 依赖 (Flask 后端 + MySQL)
-Flask>=3.0
-python-dotenv>=1.0
+# fuyuxi Python 依赖 (Flask 后端 + MySQL + 生产服务器)
+# 版本范围: 下限为已验证可用的版本, 上限锁大版本, 避免跨大版本
+# 升级悄悄破坏兼容性; 升级大版本时先在本地跑通测试再改这里.
+Flask>=3.0,<4.0
+python-dotenv>=1.0,<2.0
 # MySQL 驱动 (8.4.0 已在 PyPI 验证存在, 锁定 8.x 大版本)
 mysql-connector-python>=8.4.0,<9.0
+# 生产服务器: FLASK_ENV=production 时 Dockerfile 用 gunicorn 跑 wsgi:app
+gunicorn>=21.0,<22.0
 # 测试依赖
-pytest>=8.0
-# 生产部署可选: gunicorn
-# gunicorn>=21.0
+pytest>=8.0,<9.0

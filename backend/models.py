@@ -1,13 +1,13 @@
 """fuyuxi 数据模型 (薄 dataclass, 只做行 <-> 字典转换).
 
-to_dict() 与现有 /api/* 接口的 JSON 形状完全一致, 不增不减字段.
-购物袋条目在库里有 id、created_at 与 updated_at, 但接口形状与原来一致,
-to_dict() 只返回原来那 5 个字段.
+to_dict() 与现有 /api/* 接口的 JSON 形状完全一致, 不增不减字段,
+购物袋条目除外: 它另含 id (供删除用) 与 available (下架标记).
 作者: Xi (占位)
 日期: 2026-12-08
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime
 
 from .seed.common import SIZES
 
@@ -117,8 +117,12 @@ class CraftStep:
 
 @dataclass
 class BagItem:
-    """购物袋条目: 库里有 id、created_at 与 updated_at,
-    接口只返回原来 5 个字段."""
+    """购物袋条目: 库里有 id、created_at 与 updated_at.
+
+    接口返回 id (供 DELETE /api/bag/<id> 用) 与 available:
+    所属造型被下架 (draft) 后条目仍保留、可删除, 但标记为不可用,
+    前端据此把它排除在合计之外.
+    """
 
     look_id: str
     colourway: str
@@ -126,7 +130,8 @@ class BagItem:
     qty: int
     price_usd: int
     id: int | None = None
-    created_at: str | None = None
+    created_at: datetime | None = None
+    available: bool = True
 
     @classmethod
     def from_row(cls, row):
@@ -137,7 +142,9 @@ class BagItem:
                    created_at=row["created_at"])
 
     def to_dict(self) -> dict:
-        """返回原来购物袋条目的形状 (无 id、无 created_at)."""
-        return {"look_id": self.look_id, "colourway": self.colourway,
+        """返回购物袋条目的形状 (含 id 与 available)."""
+        return {"id": self.id, "look_id": self.look_id,
+                "colourway": self.colourway,
                 "size": self.size, "qty": self.qty,
-                "price_usd": self.price_usd}
+                "price_usd": self.price_usd,
+                "available": self.available}

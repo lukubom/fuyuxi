@@ -9,7 +9,8 @@ __pycache__/
 *.log
 bin/
 mysql_data/
-web/assets/uploads/  # 管理后台上传图是运行时数据，不进镜像
+# 管理后台上传图是运行时数据，不进镜像
+web/assets/uploads/
 .vscode/
 .idea/
 .DS_Store

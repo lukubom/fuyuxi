@@ -18,11 +18,18 @@ code { background: #ececea; padding: 1px 5px; border-radius: 3px; font-size: 12p
 .admin-topbar-inner {
   max-width: 1080px; margin: 0 auto; padding: 12px 20px;
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  flex-wrap: wrap;
 }
 .admin-brand { color: #f7f7f5; text-decoration: none; font-weight: 600; letter-spacing: .04em; }
-.admin-nav { display: flex; gap: 18px; }
+.admin-nav { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
 .admin-nav a { color: #cfcfc9; text-decoration: none; }
 .admin-nav a:hover { color: #fff; }
+/* 退出按钮做成顶栏链接的样子 (退出是 POST, 不用 <a>). */
+.admin-nav-btn {
+  background: none; border: none; padding: 0; cursor: pointer;
+  font: inherit; color: #cfcfc9;
+}
+.admin-nav-btn:hover { color: #fff; }
 
 /* 主体 */
 .admin-main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 60px; }
@@ -50,8 +57,10 @@ code { background: #ececea; padding: 1px 5px; border-radius: 3px; font-size: 12p
 .admin-btn-danger:hover { border-color: #a02c22; }
 .admin-btn:disabled { opacity: .5; cursor: default; }
 
-/* 表格 */
-.admin-table { width: 100%; border-collapse: collapse; background: #fff; }
+/* 表格: 窄屏横向滚动, 不挤坏 7 列. */
+.admin-table-wrap { overflow-x: auto; background: #fff; border: 1px solid #e4e4e0; border-radius: 6px; }
+.admin-table-wrap .admin-table { border: none; }
+.admin-table { width: 100%; min-width: 680px; border-collapse: collapse; background: #fff; }
 .admin-table th, .admin-table td {
   padding: 10px 12px; border-bottom: 1px solid #e4e4e0; text-align: left;
   vertical-align: middle;
@@ -120,6 +129,11 @@ code { background: #ececea; padding: 1px 5px; border-radius: 3px; font-size: 12p
 .admin-login h1 { font-size: 18px; margin: 0 0 4px; }
 .admin-login-sub { color: #6f6f68; margin: 0 0 20px; }
 
+/* 新建款型里的配色行: 每行一个配色 (名称 + 图片), 带 tmp_id 随造型一次提交. */
+.new-colourway-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 10px; }
+.new-colourway-row input[type="text"] { flex: 1; min-width: 140px; }
+.new-colourway-row .admin-upload-row { flex: 2; min-width: 220px; }
+
 /* 圈选区域 (canvas 盖在照片上) */
 .tagger { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
 .tagger-stage { position: relative; flex: 1 1 480px; max-width: 640px; }
@@ -139,3 +153,12 @@ code { background: #ececea; padding: 1px 5px; border-radius: 3px; font-size: 12p
 }
 .tagger-regions li[aria-selected="true"] { border-color: #14524a; background: #eef5f2; }
 .tagger-empty { color: #6f6f68; font-size: 13px; }
+/* 选中区域的表单: 与列表隔开; [hidden] 要显式写死 (父级有 flex 时 UA 默认会被盖掉的风险留给这里兜底). */
+.tagger-form { margin-top: 16px; padding-top: 14px; border-top: 1px solid #ddd; }
+.tagger-form[hidden] { display: none; }
+.tagger-form select {
+  display: block; width: 100%; margin-top: 4px; padding: 7px 9px;
+  border: 1px solid #c9c9c2; border-radius: 4px; font: inherit; background: #fff;
+}
+.tagger-hint { color: #a02c22; font-size: 13px; }
+.tagger-hint[hidden] { display: none; }

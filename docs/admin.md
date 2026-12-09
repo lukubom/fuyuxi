@@ -41,7 +41,20 @@ docker compose up -d --build   # 或本地 python main.py
 删造型只删 `looks` 一行; 换色、圈选区域、购物袋条目由数据库外键
 `ON DELETE CASCADE` 级联删除, 前端与购物袋里不会残留。
 
-## 接口 (全部要求登录, 未登录返回 401 JSON)
+## 路由与接口
+
+页面路由 (打开与登录, 不要求已登录):
+
+| 方法与路径 | 作用 |
+| --- | --- |
+| `POST /admin/login` | 表单提交用户名与密码登录, 成功进 `/admin`, 失败回 `/admin/login?error=1` |
+| `GET /admin/logout` | 清 session, 回登录页 |
+
+注意: `/admin/products/new?type=colourway` 与 `?type=look` 里的 `type`
+是前端 JS 读的查询参数, 后端只有一条 `GET /admin/products/new` 路由,
+不按 `type` 分路由; 新建页按 `type` 渲染两种表单。
+
+API 接口 (全部要求登录, 未登录返回 401 JSON):
 
 | 方法与路径 | 作用 |
 | --- | --- |
@@ -60,8 +73,25 @@ docker compose up -d --build   # 或本地 python main.py
 ## 测试
 
 ```bash
-TEST_DATABASE_URL=mysql://user:password@127.0.0.1:3306/fuyuxi_test \
+# 密码用 .env 里 MYSQL_PASSWORD 的真实值替换 change-me;
+# 库名必须以 _test 结尾, 否则测试直接 FAIL。
+# Docker 方式: compose 把 MySQL 只映射到 127.0.0.1:3306, 本机测试可用。
+TEST_DATABASE_URL=mysql://fuyuxi:change-me@127.0.0.1:3306/fuyuxi_test \
   python3 -m pytest backend/tests/test_admin.py -v
 ```
 
 没配 MySQL 或连不上时测试自动 SKIP, 不回退到别的数据库。
+
+## 上传图备份
+
+上传图存在 `web/assets/uploads/`, 不进 Git; Docker 下该目录挂在
+命名卷 `uploads_data` 上, 镜像重建、容器删除后数据仍在,
+但 `docker compose down -v` 会连卷一起删掉, 删之前先备份:
+
+```bash
+# Docker: 打包备份 (恢复时解压回同一目录即可)
+docker compose exec app tar -czf /tmp/uploads-backup.tar.gz -C /app/web/assets/uploads .
+docker compose cp app:/tmp/uploads-backup.tar.gz ./uploads-backup.tar.gz
+# 本地: 直接复制目录
+cp -r web/assets/uploads web/assets/uploads-backup
+```

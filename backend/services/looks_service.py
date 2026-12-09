@@ -10,17 +10,31 @@ from ..db import get_db
 from ..models import Colourway, CraftStep, Dye, Look, Material
 
 
-def _load_look(row) -> dict:
-    """把 looks 表的一行拼成接口形状 (含换色)."""
-    db = get_db()
-    colourways = db.execute(
-        "SELECT name, image FROM colourways WHERE look_id = %s ORDER BY id",
-        (row["id"],),
-    ).fetchall()
+def _load_look(row, colourways) -> dict:
+    """把 looks 表的一行拼成接口形状 (含调用方传入的换色)."""
     return Look.from_row(
         row,
-        [Colourway(name=item["name"], image=item["image"]) for item in colourways],
+        [Colourway(name=item["name"], image=item["image"])
+         for item in colourways],
     ).to_dict()
+
+
+def _load_looks(rows) -> list:
+    """批量拼造型列表: 换色一次查出 (WHERE look_id IN ...), 不逐个查."""
+    if not rows:
+        return []
+    db = get_db()
+    look_ids = [row["id"] for row in rows]
+    placeholders = ", ".join(["%s"] * len(look_ids))
+    colourway_rows = db.execute(
+        "SELECT look_id, name, image FROM colourways"
+        f" WHERE look_id IN ({placeholders}) ORDER BY id",
+        look_ids,
+    ).fetchall()
+    by_look: dict[str, list] = {look_id: [] for look_id in look_ids}
+    for item in colourway_rows:
+        by_look[item["look_id"]].append(item)
+    return [_load_look(row, by_look[row["id"]]) for row in rows]
 
 
 def get_looks() -> list:
@@ -33,20 +47,27 @@ def get_looks() -> list:
     rows = db.execute(
         "SELECT * FROM looks WHERE status = 'published' ORDER BY sort_order, id"
     ).fetchall()
-    return [_load_look(row) for row in rows]
+    return _load_looks(rows)
 
 
-def find_look(look_id) -> dict | None:
+def find_look(look_id, published_only: bool = False) -> dict | None:
     """按 id 找造型, 找不到返回 None.
 
-    不按 status 过滤: 它只校验造型存在与否 (购物袋校验用),
-    上架/下架只由列表查询 get_looks() 控制.
+    published_only=True 时只返回已上架的造型 (购物袋校验用:
+    草稿不能买). 默认不过滤 status, 只校验造型存在与否.
     """
     db = get_db()
-    row = db.execute("SELECT * FROM looks WHERE id = %s", (look_id,)).fetchone()
+    sql = "SELECT * FROM looks WHERE id = %s"
+    if published_only:
+        sql += " AND status = 'published'"
+    row = db.execute(sql, (look_id,)).fetchone()
     if row is None:
         return None
-    return _load_look(row)
+    colourways = db.execute(
+        "SELECT name, image FROM colourways WHERE look_id = %s ORDER BY id",
+        (look_id,),
+    ).fetchall()
+    return _load_look(row, colourways)
 
 
 def get_materials() -> list:

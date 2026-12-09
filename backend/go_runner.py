@@ -87,7 +87,10 @@ def ensure_go_media_server(config: Config) -> subprocess.Popen:
     env["GO_MEDIA_PORT"] = str(config.go_media_port)
     env["GO_MEDIA_DIR"] = str(PROJECT_ROOT / config.go_media_dir)
     proc = subprocess.Popen(
-        [str(binary)], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+        [str(binary)], env=env,
+        # stdout 直接丢弃: Go 每个请求都记日志, PIPE 不读会攒满 64KB
+        # 缓冲区堵死媒体服务; stderr 同样丢弃 (与 stdout 合并无意义).
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
     health_url = f"{config.go_media_url}/healthz"
     deadline = time.monotonic() + GO_HEALTH_WAIT_SECONDS

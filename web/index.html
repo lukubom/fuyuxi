@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/looks.css">
   <link rel="stylesheet" href="css/components.css">
 </head>
-<body class="home-open home-fs">
+<body class="home-fs">
   <!-- 顶栏: Home 第一步全屏时隐藏, 离开后滑入 -->
   <header id="siteHeader" class="site-header">
     <a class="wordmark" href="#home" data-i18n="brand">OBVERSE</a>
@@ -32,8 +32,8 @@
       <button id="lampBtn" type="button" aria-label="Lights off" title="Lights off">◐</button>
       <!-- 联系图标: 本地 SVG, <use> 引用使 currentColor 继承本站文字/古铜色;
            未配置账号时仍显示, 链接为占位 "#", 由 js/main.js 按 /api/contact 更新 -->
-      <a class="contact-link" href="#" data-contact="whatsapp" aria-label="WhatsApp" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-whatsapp.svg"></use></svg></a>
-      <a class="contact-link" href="#" data-contact="telegram" aria-label="Telegram" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-telegram.svg"></use></svg></a>
+      <a class="contact-link" href="#" data-contact="whatsapp" data-coming-soon="true" aria-label="WhatsApp" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-whatsapp.svg"></use></svg></a>
+      <a class="contact-link" href="#" data-contact="telegram" data-coming-soon="true" aria-label="Telegram" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-telegram.svg"></use></svg></a>
     </nav>
   </header>
 
@@ -70,11 +70,11 @@
       <p class="italic-line" data-i18n="madeByHandSub">Fish-roe shibori stitched by hand, dyed in indigo, dried in open air.</p>
       <p class="kicker" data-i18n="handmadeToOrder">Handmade to Order · One of One</p>
       <div class="hand-stage">
-        <div class="ring ring-left" id="dyeRing" aria-label="Natural dyes"></div>
+        <div class="ring" id="dyeRing" aria-label="Natural dyes"></div>
         <figure class="hand-video">
           <video id="handFilm" src="assets/made-by-hand.mp4" muted loop playsinline preload="metadata"></video>
         </figure>
-        <div class="ring ring-right" id="craftRing" aria-label="Craft steps"></div>
+        <div class="ring" id="craftRing" aria-label="Craft steps"></div>
       </div>
       <p class="kicker" data-i18n="stitchedByHand">Stitched by hand. Dyed in indigo. Cut to you.</p>
     </section>
@@ -112,8 +112,8 @@
   <footer class="site-footer">
     <p>OBVERSE — <span data-i18n="footerNote">Handmade to order. One of one.</span></p>
     <p class="footer-contact">
-      <a class="contact-link" href="#" data-contact="whatsapp" aria-label="WhatsApp" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-whatsapp.svg"></use></svg></a>
-      <a class="contact-link" href="#" data-contact="telegram" aria-label="Telegram" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-telegram.svg"></use></svg></a>
+      <a class="contact-link" href="#" data-contact="whatsapp" data-coming-soon="true" aria-label="WhatsApp" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-whatsapp.svg"></use></svg></a>
+      <a class="contact-link" href="#" data-contact="telegram" data-coming-soon="true" aria-label="Telegram" title="Coming soon"><svg class="contact-icon" aria-hidden="true"><use href="assets/icon-telegram.svg"></use></svg></a>
     </p>
   </footer>
 
@@ -139,8 +139,12 @@
   <div id="bagOverlay" class="overlay" hidden>
     <button type="button" class="overlay-close" data-close="bagOverlay">✕</button>
     <h2 data-i18n="bag">Bag</h2>
+    <p id="bagNotice" class="bag-notice" hidden></p>
     <div id="bagItems" class="bag-items"></div>
     <p id="bagTotal" class="bag-total"></p>
+    <div class="bag-actions">
+      <button id="bagClearBtn" type="button" data-i18n="clearBag">Clear bag</button>
+    </div>
   </div>
 
   <div id="quickView" class="overlay quick-view" hidden>
@@ -149,6 +153,7 @@
     <h2 id="qvName"></h2>
     <p id="qvDesc"></p>
     <p id="qvPrice"></p>
+    <p id="qvNotice" class="bag-notice" hidden></p>
     <div id="qvSwatches" class="swatches"></div>
     <div id="qvSizes" class="sizes"></div>
     <button id="qvAddBtn" type="button" data-i18n="addToBag">Add to Bag</button>

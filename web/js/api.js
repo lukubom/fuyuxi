@@ -50,16 +50,58 @@ export function fetchContact() {
 }
 
 /* POST /api/bag: 加入购物袋. 成功返回后端最新的购物袋列表,
-   失败返回 null (调用方只更新本地草稿, 不伪造价格/名称). */
+   失败抛 Error(后端 message, 如 "Invalid size: XXL."), 调用方展示
+   错误并不改本地草稿. */
 export function postBag(item) {
   return fetch("/api/bag", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(item),
   }).then(function (r) {
-    if (!r.ok) { return null; }
-    return r.json();
-  }).then(function (body) {
-    return (body && body.code === 0 && Array.isArray(body.data)) ? body.data : null;
-  }).catch(function () { return null; });
+    return r.text().then(function (text) {
+      var body = null;
+      try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+      if (!r.ok) { throw new Error((body && body.message) || ("HTTP " + r.status)); }
+      if (!body || body.code !== 0 || !Array.isArray(body.data)) {
+        throw new Error((body && body.message) || "Bad API response: /api/bag");
+      }
+      return body.data;
+    });
+  });
+}
+
+/* DELETE /api/bag/<id>: 删除购物袋里的一行, 返回更新后的购物袋列表.
+   后端未提供该接口时 (404/405) 抛错, 调用方展示错误并不改本地草稿. */
+export function deleteBagItem(itemId) {
+  return fetch("/api/bag/" + encodeURIComponent(itemId), {
+    method: "DELETE",
+  }).then(function (r) {
+    return r.text().then(function (text) {
+      var body = null;
+      try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+      if (!r.ok) { throw new Error((body && body.message) || ("HTTP " + r.status)); }
+      if (!body || body.code !== 0 || !Array.isArray(body.data)) {
+        throw new Error((body && body.message) || "Bad API response: /api/bag");
+      }
+      return body.data;
+    });
+  });
+}
+
+/* DELETE /api/bag: 清空购物袋, 返回 [].
+   后端未提供该接口时 (404/405) 抛错, 调用方展示错误并不改本地草稿. */
+export function clearBagApi() {
+  return fetch("/api/bag", {
+    method: "DELETE",
+  }).then(function (r) {
+    return r.text().then(function (text) {
+      var body = null;
+      try { body = text ? JSON.parse(text) : null; } catch (e) { body = null; }
+      if (!r.ok) { throw new Error((body && body.message) || ("HTTP " + r.status)); }
+      if (!body || body.code !== 0 || !Array.isArray(body.data)) {
+        throw new Error((body && body.message) || "Bad API response: /api/bag");
+      }
+      return body.data;
+    });
+  });
 }

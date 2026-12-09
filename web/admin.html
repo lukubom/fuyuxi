@@ -4,17 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>管理后台 — OBVERSE</title>
-<link rel="stylesheet" href="/css/admin.css">
+<script>
+  /* 站点根路径: location 里 /admin 之前的挂载前缀 (根挂载时为空).
+     后面的相对路径 (css/、js/、admin/...) 都按这个根解析, 子路径挂载也不坏. */
+  (function () {
+    var m = location.pathname.match(/^(.*)\/admin(\/|$)/);
+    var base = document.createElement("base");
+    base.href = (m ? m[1] : "") + "/";
+    document.head.appendChild(base);
+  })();
+</script>
+<link rel="stylesheet" href="css/admin.css">
 </head>
 <body>
 <header class="admin-topbar">
   <div class="admin-topbar-inner">
-    <a class="admin-brand" href="/admin">OBVERSE · 管理后台</a>
+    <a class="admin-brand" href="admin">OBVERSE · 管理后台</a>
     <nav class="admin-nav">
-      <a href="/admin">商品</a>
-      <a href="/admin/products/new">新建</a>
-      <a href="/" target="_blank" rel="noopener">查看网站</a>
-      <a href="/admin/logout">退出</a>
+      <a href="admin">商品</a>
+      <a href="admin/products/new">新建</a>
+      <a href="." target="_blank" rel="noopener">查看网站</a>
+      <!-- 退出是 POST (见 js/admin.js), 不用 GET 链接. -->
+      <button type="button" id="logoutBtn" class="admin-nav-btn">退出</button>
     </nav>
   </div>
 </header>
@@ -26,10 +37,11 @@
     <div class="admin-pagehead">
       <h1>商品</h1>
       <div class="admin-actions">
-        <a class="admin-btn" href="/admin/products/new?type=colourway">新建配色</a>
-        <a class="admin-btn admin-btn-primary" href="/admin/products/new?type=look">新建款型</a>
+        <a class="admin-btn" href="admin/products/new?type=colourway">新建配色</a>
+        <a class="admin-btn admin-btn-primary" href="admin/products/new?type=look">新建款型</a>
       </div>
     </div>
+    <div class="admin-table-wrap">
     <table class="admin-table">
       <thead>
         <tr>
@@ -39,6 +51,7 @@
       </thead>
       <tbody id="looks-body"></tbody>
     </table>
+    </div>
     <p id="looks-empty" class="admin-muted" hidden>暂无造型, 先新建一个款型。</p>
   </section>
 
@@ -46,7 +59,7 @@
   <section id="view-new" class="admin-view" hidden>
     <div class="admin-pagehead">
       <h1>新建</h1>
-      <a class="admin-btn" href="/admin">返回列表</a>
+      <a class="admin-btn" href="admin">返回列表</a>
     </div>
     <div class="admin-typechoice" role="tablist">
       <button type="button" id="type-look-btn" class="admin-type-btn">全新款型</button>
@@ -60,7 +73,7 @@
       </label>
       <label>名称 <input name="name" required maxlength="255"></label>
       <label>主面料 <input name="material" required maxlength="255"></label>
-      <label>季节 <input name="season" required maxlength="32" value="SS27"></label>
+      <label>季节 <input name="season" required maxlength="32"></label>
       <label>价格 (USD, 整数) <input name="price_usd" type="number" min="0" max="999999" required value="0"></label>
       <label>展示顺序 <input name="sort_order" type="number" min="-9999" max="9999" value="0"></label>
       <label>描述 <textarea name="description" required rows="3"></textarea></label>
@@ -72,6 +85,12 @@
         </span>
       </label>
       <label class="admin-check"><input type="checkbox" id="new-look-publish"> 保存后直接发布 (不勾选则为草稿)</label>
+      <div class="admin-block">
+        <h2>配色 (colourways, 可选)</h2>
+        <p class="admin-muted">先填配色, 再在下方圈选器里把区域指到某个配色 (不指则为整件)。配色随造型一次提交。</p>
+        <div id="new-look-colourways"></div>
+        <button type="button" id="new-look-add-colourway" class="admin-btn">添加配色</button>
+      </div>
       <div id="new-look-tagger"></div>
       <button type="submit" class="admin-btn admin-btn-primary">保存款型</button>
     </form>
@@ -95,7 +114,7 @@
   <section id="view-edit" class="admin-view" hidden>
     <div class="admin-pagehead">
       <h1 id="edit-title">编辑造型</h1>
-      <a class="admin-btn" href="/admin">返回列表</a>
+      <a class="admin-btn" href="admin">返回列表</a>
     </div>
 
     <form id="form-edit-look" class="admin-form">
@@ -136,7 +155,7 @@
 
     <section class="admin-block">
       <h2>圈选区域</h2>
-      <p class="admin-muted">在主图上拖动鼠标画框; 点一个框选中它, 在右侧填部位、面料、颜色、备注; 画完点「保存全部区域」一次写入数据库。</p>
+      <p class="admin-muted">在主图上拖动 (鼠标或触屏) 画框; 点一个框选中它, 在右侧填部位、面料、颜色、备注与所属配色; 画完点「保存全部区域」一次写入数据库。</p>
       <div id="edit-tagger"></div>
       <div class="admin-actions">
         <button type="button" id="regions-save-btn" class="admin-btn admin-btn-primary">保存全部区域</button>
@@ -144,6 +163,6 @@
     </section>
   </section>
 </main>
-<script src="/js/admin.js"></script>
+<script src="js/admin.js"></script>
 </body>
 </html>

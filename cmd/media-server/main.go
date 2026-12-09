@@ -15,9 +15,16 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"log"
+	"net/http"
 	"os"
+	"os/signal"
 	"strconv"
+	"syscall"
+	"time"
 
 	"github.com/lukubom/fuyuxi/internal/media"
 )
@@ -26,20 +33,44 @@ import (
 const (
 	defaultPort     = 8081
 	defaultMediaDir = "web/assets"
+	// 优雅停机最长等待: 进行中的请求有 10 秒写完, 超时强制退出.
+	shutdownTimeout = 10 * time.Second
 )
 
 func main() {
-	port := os.Getenv("GO_MEDIA_PORT")
-	if port == "" {
-		port = strconv.Itoa(defaultPort)
+	// GO_MEDIA_PORT 必须为 1-65535 的整数, 否则报错并退出码 1,
+	// 不静默用默认值 (静默会让排障时找不到服务到底在哪个端口).
+	port := defaultPort
+	if portStr := os.Getenv("GO_MEDIA_PORT"); portStr != "" {
+		n, err := strconv.Atoi(portStr)
+		if err != nil || n < 1 || n > 65535 {
+			fmt.Fprintf(os.Stderr, "GO_MEDIA_PORT invalid: %q (want an integer 1-65535)\n", portStr)
+			os.Exit(1)
+		}
+		port = n
 	}
 	mediaDir := os.Getenv("GO_MEDIA_DIR")
 	if mediaDir == "" {
 		mediaDir = defaultMediaDir
 	}
 	server := media.NewServer(port, mediaDir)
-	log.Printf("fuyuxi media server listening on :%s, serving %s", port, mediaDir)
-	if err := server.ListenAndServe(); err != nil {
-		log.Fatalf("media server failed: %v", err)
+	log.Printf("fuyuxi media server listening on 127.0.0.1:%d, serving %s", port, mediaDir)
+
+	// 优雅停机: SIGINT/SIGTERM 到达时停止接新请求, 等进行中的
+	// 请求写完 (最多 shutdownTimeout), 再退出.
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	go func() {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("media server failed: %v", err)
+		}
+	}()
+	<-ctx.Done()
+	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
+	defer cancel()
+	if err := server.Shutdown(shutdownCtx); err != nil {
+		log.Printf("media server shutdown failed: %v", err)
+		os.Exit(1)
 	}
+	log.Println("media server stopped")
 }

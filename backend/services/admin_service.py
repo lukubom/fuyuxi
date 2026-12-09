@@ -16,6 +16,8 @@
 import logging
 import re
 
+import mysql.connector
+
 from ..config import LOOK_SLUG_PATTERN
 from ..db import get_db
 from ..errors import ApiError
@@ -95,12 +97,17 @@ def _validate_slug(value) -> str:
 
 
 def _validate_look_fields(payload: dict, *, for_create: bool) -> dict:
-    """校验造型字段, 返回清理后的字段字典 (只含白名单字段)."""
+    """校验造型字段, 返回清理后的字段字典 (只含白名单字段).
+
+    season 列是 VARCHAR(32), 这里也只允许 32 字符 (不是 255).
+    """
     cleaned = {}
-    for field in ("name", "material", "description", "season", "image"):
+    for field in ("name", "material", "description", "image"):
         max_len = 512 if field == "image" else 255
         if for_create or field in payload:
             cleaned[field] = _require_str(payload, field, max_len)
+    if for_create or "season" in payload:
+        cleaned["season"] = _require_str(payload, "season", 32)
     if for_create or "price_usd" in payload:
         cleaned["price_usd"] = _require_int(
             payload, "price_usd", 0, MAX_PRICE_USD)
@@ -110,8 +117,15 @@ def _validate_look_fields(payload: dict, *, for_create: bool) -> dict:
     return cleaned
 
 
-def _validate_region(region: dict, look_id: str, colourway_ids: set) -> dict:
-    """校验一个圈选区域, 返回清理后的字段字典."""
+def _validate_region(region: dict, look_id: str, colourway_ids: set,
+                     colourway_tmp_ids: set | None = None) -> dict:
+    """校验一个圈选区域, 返回清理后的字段字典.
+
+    colourway_id 是已入库换色的整数 id (替换已有造型的区域时用);
+    colourway_tmp_id 是新建造型时客户端给换色的临时字符串标识
+    (与同请求 colourways[] 里的 tmp_id 对应, 入库后再换成真实 id).
+    两者只能给一个.
+    """
     if not isinstance(region, dict):
         raise ApiError(400, "Each region must be an object.")
     x = _require_number(region, "x")
@@ -124,14 +138,24 @@ def _validate_region(region: dict, look_id: str, colourway_ids: set) -> dict:
         raise ApiError(400, "Region must stay inside the image (x+w<=100, "
                             "y+h<=100).")
     colourway_id = region.get("colourway_id")
+    colourway_tmp_id = region.get("colourway_tmp_id")
+    if colourway_id is not None and colourway_tmp_id is not None:
+        raise ApiError(400, "Region must use either 'colourway_id' or "
+                            "'colourway_tmp_id', not both.")
     if colourway_id is not None:
         if isinstance(colourway_id, bool) or not isinstance(colourway_id, int):
             raise ApiError(400, "Field 'colourway_id' must be an integer.")
         if colourway_id not in colourway_ids:
             raise ApiError(400, f"Unknown colourway_id: {colourway_id}.")
+    if colourway_tmp_id is not None:
+        if not isinstance(colourway_tmp_id, str) or not colourway_tmp_id:
+            raise ApiError(400, "Field 'colourway_tmp_id' must be a string.")
+        if colourway_tmp_ids is None or colourway_tmp_id not in colourway_tmp_ids:
+            raise ApiError(400, f"Unknown colourway_tmp_id: {colourway_tmp_id}.")
     return {
         "look_id": look_id,
         "colourway_id": colourway_id,
+        "colourway_tmp_id": colourway_tmp_id,
         "x": x, "y": y, "w": w, "h": h,
         "part": _require_str(region, "part", 64),
         "fabric": _require_str(region, "fabric", 255),
@@ -141,12 +165,24 @@ def _validate_region(region: dict, look_id: str, colourway_ids: set) -> dict:
 
 
 def _validate_colourway(item: dict) -> dict:
-    """校验一个换色, 返回清理后的字段字典."""
+    """校验一个换色, 返回清理后的字段字典.
+
+    tmp_id 是客户端给的临时字符串标识 (可选): 新建造型时区域用
+    colourway_tmp_id 引用它, 入库后换成真实自增 id; 不入库.
+    """
     if not isinstance(item, dict):
         raise ApiError(400, "Each colourway must be an object.")
+    tmp_id = item.get("tmp_id")
+    if tmp_id is not None:
+        if not isinstance(tmp_id, str) or not tmp_id.strip():
+            raise ApiError(400, "Field 'tmp_id' must be a non-empty string.")
+        if len(tmp_id) > 64:
+            raise ApiError(400, "Field 'tmp_id' is too long (max 64).")
+        tmp_id = tmp_id.strip()
     return {
         "name": _require_str(item, "name", 255),
         "image": _require_str(item, "image", 512),
+        "tmp_id": tmp_id,
     }
 
 
@@ -228,8 +264,10 @@ def create_look(payload: dict) -> dict:
     """新建造型 (全新款型): 造型 + 换色 + 区域, 一个事务一起写入.
 
     请求体: 造型字段 + 可选 colourways[] / regions[].
-    先全量校验 (含区域坐标与换色 id), 再依次 INSERT, 最后一次
-    commit; 任何一步失败都 rollback, 不留半边写入.
+    换色可带 tmp_id (客户端临时标识), 区域用 colourway_tmp_id
+    引用它; 先插换色拿到真实 id, 再按映射插区域.
+    先全量校验, 再依次 INSERT, 最后一次 commit; 任何一步失败
+    都 rollback, 不留半边写入. 已有同 id 造型时报 409.
     默认 status='draft' (需手动发布后才出现在网站上).
     """
     if not isinstance(payload, dict):
@@ -246,14 +284,15 @@ def create_look(payload: dict) -> dict:
     if len(raw_regions) > MAX_REGIONS_PER_LOOK:
         raise ApiError(400, f"At most {MAX_REGIONS_PER_LOOK} regions.")
     colourways = [_validate_colourway(item) for item in raw_colourways]
-    # 区域先按 colourway_id=None 校验 (新建时换色还没有 id,
-    # 区域只能属于整个造型); 换色内的区域请在换色建好后另行添加.
-    regions = [_validate_region(item, look_id, set())
+    tmp_ids = [item["tmp_id"] for item in colourways if item["tmp_id"]]
+    if len(set(tmp_ids)) != len(tmp_ids):
+        raise ApiError(400, "Colourway 'tmp_id' values must be unique.")
+    regions = [_validate_region(item, look_id, set(), set(tmp_ids))
                for item in raw_regions]
 
     db = get_db()
     if _look_exists(db, look_id):
-        raise ApiError(400, f"Look id already exists: {look_id}.")
+        raise ApiError(409, f"Look id already exists: {look_id}.")
     try:
         db.execute(
             "INSERT INTO looks (id, name, material, description,"
@@ -263,19 +302,25 @@ def create_look(payload: dict) -> dict:
              fields["description"], fields["price_usd"], fields["season"],
              fields["image"], fields.get("sort_order", 0), status),
         )
+        tmp_id_to_real_id = {}
         for item in colourways:
-            db.execute(
+            cursor = db.execute(
                 "INSERT INTO colourways (look_id, name, image)"
                 " VALUES (%s, %s, %s)",
                 (look_id, item["name"], item["image"]),
             )
+            if item["tmp_id"]:
+                tmp_id_to_real_id[item["tmp_id"]] = cursor.lastrowid
         for region in regions:
+            colourway_id = region["colourway_id"]
+            if region["colourway_tmp_id"] is not None:
+                colourway_id = tmp_id_to_real_id[region["colourway_tmp_id"]]
             db.execute(
                 "INSERT INTO look_regions (look_id, colourway_id, x, y, w, h,"
                 " part, fabric, color, note)"
-                " VALUES (%s, NULL, %s, %s, %s, %s, %s, %s, %s, %s)",
-                (look_id, region["x"], region["y"], region["w"],
-                 region["h"], region["part"], region["fabric"],
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                (look_id, colourway_id, region["x"], region["y"],
+                 region["w"], region["h"], region["part"], region["fabric"],
                  region["color"], region["note"]),
             )
         db.commit()
@@ -285,26 +330,44 @@ def create_look(payload: dict) -> dict:
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.exception("create_look failed, rolled back: %s", look_id)
-        raise ApiError(400, f"Failed to create look: {exc}.") from exc
+        # 数据库内部错误不回客户端: 只记日志, 给通用提示.
+        # 并发下撞上已存在的 id (唯一键冲突) 时按 409 处理.
+        if isinstance(exc, mysql.connector.IntegrityError):
+            raise ApiError(409,
+                           f"Look id already exists: {look_id}.") from exc
+        raise ApiError(400, "Failed to create look.") from exc
     logger.info("Admin created look %s (colourways=%d, regions=%d)",
                 look_id, len(colourways), len(regions))
     return get_look_admin(look_id)
 
 
 def update_look(look_id: str, payload: dict) -> dict:
-    """更新造型字段 (不改 id, 不改 status; 状态走 set_look_status)."""
+    """更新造型字段 (不改 id); status 也可随 PATCH 一起改.
+
+    状态另有专用接口 POST /api/admin/looks/<id>/status, 两处都行.
+    """
     if not isinstance(payload, dict):
         raise ApiError(400, "Request body must be a JSON object.")
     fields = _validate_look_fields(payload, for_create=False)
+    if "status" in payload:
+        fields["status"] = _validate_status(payload["status"])
     if not fields:
-        raise ApiError(400, "No updatable field provided.")
+        raise ApiError(
+            400,
+            "No updatable field provided. To change status, use "
+            "POST /api/admin/looks/<id>/status.")
     db = get_db()
     if not _look_exists(db, look_id):
         raise ApiError(404, f"Unknown look_id: {look_id}.")
     assignments = ", ".join(f"{key} = %s" for key in fields)
     values = list(fields.values()) + [look_id]
-    db.execute(f"UPDATE looks SET {assignments} WHERE id = %s", values)
-    db.commit()
+    try:
+        db.execute(f"UPDATE looks SET {assignments} WHERE id = %s", values)
+        db.commit()
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.exception("update_look failed, rolled back: %s", look_id)
+        raise ApiError(400, "Failed to update look.") from exc
     logger.info("Admin updated look %s: %s", look_id, sorted(fields))
     return get_look_admin(look_id)
 
@@ -393,10 +456,18 @@ def update_colourway(colourway_id: int, payload: dict) -> dict:
         raise ApiError(404, f"Unknown colourway id: {colourway_id}.")
     assignments = ", ".join(f"{key} = %s" for key in fields)
     values = list(fields.values()) + [colourway_id]
-    db.execute(f"UPDATE colourways SET {assignments} WHERE id = %s", values)
-    db.commit()
+    try:
+        db.execute(f"UPDATE colourways SET {assignments} WHERE id = %s", values)
+        db.commit()
+    except Exception as exc:  # noqa: BLE001
+        db.rollback()
+        logger.exception("update_colourway failed, rolled back: %s",
+                         colourway_id)
+        raise ApiError(400, "Failed to update colourway.") from exc
     row = db.execute(
         "SELECT * FROM colourways WHERE id = %s", (colourway_id,)).fetchone()
+    if row is None:
+        raise ApiError(404, f"Unknown colourway id: {colourway_id}.")
     return _row_to_colourway(row)
 
 
@@ -458,7 +529,7 @@ def replace_regions(look_id: str, payload: dict) -> list:
     except Exception as exc:  # noqa: BLE001
         db.rollback()
         logger.exception("replace_regions failed, rolled back: %s", look_id)
-        raise ApiError(400, f"Failed to save regions: {exc}.") from exc
+        raise ApiError(400, "Failed to save regions.") from exc
     logger.info("Admin replaced regions for look %s (%d regions)",
                 look_id, len(regions))
     return list_regions(look_id)

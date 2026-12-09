@@ -43,6 +43,22 @@ export function getCraft() {
   return craft || [];
 }
 
+/* 接口数据是否已成功取到 (null = 加载中或加载失败, 与空数组区分). */
+export function looksReady() {
+  return looks !== null;
+}
+
+export function materialsReady() {
+  return materials !== null;
+}
+
+/* API 来的值进 innerHTML 前必须转义 (名字/描述/图片都可能含 HTML). */
+function esc(value) {
+  return String(value == null ? "" : value)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
 /* ---------- 状态行: 加载中 / 失败 (带重试) / 空 ---------- */
 function statusHtml(kind) {
   if (kind === "loading") { return '<p class="status-note">' + t("loading") + "</p>"; }
@@ -72,10 +88,10 @@ export function renderLooks() {
       var card = document.createElement("article");
       card.className = "look-card";
       card.innerHTML =
-        '<img src="' + look.image + '" alt="' + look.name + ' gown">' +
-        "<h3>" + look.name + "</h3>" +
-        "<p>" + look.description + "</p>" +
-        '<p class="price">$' + look.price_usd + " · " + look.season + " · " + (look.sizes || []).join("-") + "</p>";
+        '<img src="' + esc(look.image) + '" alt="' + esc(look.name) + ' gown">' +
+        "<h3>" + esc(look.name) + "</h3>" +
+        "<p>" + esc(look.description) + "</p>" +
+        '<p class="price">$' + esc(look.price_usd) + " · " + esc(look.season) + " · " + (look.sizes || []).map(esc).join("-") + "</p>";
       var sw = document.createElement("div");
       sw.className = "swatches";
       (look.colourways || []).forEach(function (cw, idx) {
@@ -138,7 +154,7 @@ export function renderScenes() {
   looks.slice(0, 2).forEach(function (look, i) {
     var card = document.createElement("article");
     card.className = "scene-card";
-    card.innerHTML = '<img src="' + look.image + '" alt="' + t(labels[i]) + " — " + look.name + ' gown">' +
+    card.innerHTML = '<img src="' + esc(look.image) + '" alt="' + t(labels[i]) + " — " + esc(look.name) + ' gown">' +
       "<h3>" + t(labels[i]) + "</h3>";
     box.appendChild(card);
   });
@@ -156,7 +172,12 @@ export function renderMaterials() {
     materials.forEach(function (m) {
       var card = document.createElement("article");
       card.className = "material-card";
-      card.innerHTML = "<h3>" + m.name + "</h3><p>" + m.description + "</p>";
+      /* 每种面料画自己的 m.image; 无图时只画文字, 不套静态占位图. */
+      var html = m.image
+        ? '<img src="' + esc(m.image) + '" alt="' + esc(m.name) + '">'
+        : "";
+      html += "<h3>" + esc(m.name) + "</h3><p>" + esc(m.description) + "</p>";
+      card.innerHTML = html;
       grid.appendChild(card);
     });
   }
@@ -166,14 +187,19 @@ function renderRing(el, items, error, emptyKey) {
   if (!el) { return; }
   el.innerHTML = "";
   if (items === null) {
-    el.innerHTML = '<p class="status-note">' + (error ? t("loadError") : t("loading")) + "</p>";
+    if (error) {
+      el.innerHTML = statusHtml("error");
+      bindRetry(el);
+    } else {
+      el.innerHTML = '<p class="status-note">' + t("loading") + "</p>";
+    }
   } else if (items.length === 0) {
     el.innerHTML = '<p class="status-note">' + t(emptyKey) + "</p>";
   } else {
     items.forEach(function (item) {
       var chip = document.createElement("div");
       chip.className = "chip";
-      chip.innerHTML = "<i>" + item.name.slice(0, 2) + "</i>" + item.name;
+      chip.innerHTML = "<i>" + esc((item.name || "").slice(0, 2)) + "</i>" + esc(item.name);
       el.appendChild(chip);
     });
   }
@@ -210,7 +236,12 @@ export function renderAll(snapshot) {
 
 export function refreshLooks() {
   return fetchLooks().then(function (data) {
-    looks = data; looksError = false;
+    /* 非数组的返回当作加载失败, 不让旧快照被奇怪形状覆盖. */
+    if (!Array.isArray(data)) {
+      looks = null; looksError = true;
+    } else {
+      looks = data; looksError = false;
+    }
     renderLooks();
     if (onLooksChanged) { onLooksChanged(); }
     return looks;
@@ -232,13 +263,13 @@ export function refreshAll() {
     fetchCraft().then(function (d) { return { ok: true, data: d }; },
       function () { return { ok: false }; }),
   ]).then(function (res) {
-    if (res[0].ok) { looks = res[0].data; looksError = false; }
+    if (res[0].ok && Array.isArray(res[0].data)) { looks = res[0].data; looksError = false; }
     else { looks = null; looksError = true; }
-    if (res[1].ok) { materials = res[1].data; materialsError = false; }
+    if (res[1].ok && Array.isArray(res[1].data)) { materials = res[1].data; materialsError = false; }
     else { materials = null; materialsError = true; }
-    if (res[2].ok) { dyes = res[2].data; dyesError = false; }
+    if (res[2].ok && Array.isArray(res[2].data)) { dyes = res[2].data; dyesError = false; }
     else { dyes = null; dyesError = true; }
-    if (res[3].ok) { craft = res[3].data; craftError = false; }
+    if (res[3].ok && Array.isArray(res[3].data)) { craft = res[3].data; craftError = false; }
     else { craft = null; craftError = true; }
     renderAllViews();
     if (onLooksChanged) { onLooksChanged(); }

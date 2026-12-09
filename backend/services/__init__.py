@@ -22,7 +22,7 @@ from .admin_service import (
     update_colourway,
     update_look,
 )
-from .bag_service import add_to_bag, clear_bag, list_bag
+from .bag_service import add_to_bag, clear_bag, delete_bag_item, list_bag
 from .health_service import check_go_media
 from .looks_service import find_look, get_craft_steps, get_dyes, get_looks, get_materials
 
@@ -32,6 +32,7 @@ __all__ = [
     "clear_bag",
     "create_colourway",
     "create_look",
+    "delete_bag_item",
     "delete_colourway",
     "delete_look",
     "delete_region",

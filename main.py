@@ -40,8 +40,10 @@ def main() -> None:
         print(f"ERROR: {exc}", file=sys.stderr)
         sys.exit(2)
     go_proc = ensure_go_media_server(config)
-    app = create_app(config)
     try:
+        # create_app() 也在 try 里: 它一旦抛错, finally 仍会停掉 Go,
+        # 不留孤儿进程.
+        app = create_app(config)
         # 唯一允许的 print: 启动提示行, 其余日志一律走 logging.
         print(f"fuyuxi running at http://{config.host}:{config.port} "
               f"(env={config.flask_env}, go_media={config.go_media_url})")

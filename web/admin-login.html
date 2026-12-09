@@ -4,14 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>登录 — OBVERSE 管理后台</title>
-<link rel="stylesheet" href="/css/admin.css">
+<script>
+  /* 站点根路径: location 里 /admin 之前的挂载前缀 (根挂载时为空). */
+  (function () {
+    var m = location.pathname.match(/^(.*)\/admin(\/|$)/);
+    var base = document.createElement("base");
+    base.href = (m ? m[1] : "") + "/";
+    document.head.appendChild(base);
+  })();
+</script>
+<link rel="stylesheet" href="css/admin.css">
 </head>
 <body class="admin-login-body">
 <main class="admin-login">
   <h1>OBVERSE 管理后台</h1>
   <p class="admin-login-sub">商品管理 · 请登录</p>
   <p id="login-error" class="admin-error" hidden>用户名或密码错误。</p>
-  <form method="post" action="/admin/login" class="admin-form">
+  <form method="post" action="admin/login" class="admin-form">
     <label>用户名
       <input type="text" name="username" autocomplete="username" required autofocus>
     </label>

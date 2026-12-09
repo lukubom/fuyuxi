@@ -1,7 +1,9 @@
 /* OBVERSE 前端样式: home.css — Home 6 步影片 + Made by Hand. */
 
 /* ---------- Home 6 步影片: 全屏 ---------- */
-.home-film { background: var(--indigo-deep); }
+/* main section 的 72px 上下 padding 在此清掉, 否则 100vh 舞台从 72px
+   之下开始、底部控制条掉到首屏之外. */
+.home-film { background: var(--indigo-deep); padding: 0; }
 .film-stage {
   position: relative;
   height: 100vh;
@@ -101,6 +103,8 @@
 
 /* ---------- 手机 ---------- */
 @media (max-width: 720px) {
+  /* base.css 手机下 main section 是 48px 4vw, 这里同样清掉. */
+  .home-film { padding: 0; }
   .film-caption { left: 4vw; right: 4vw; bottom: 120px; }
   .film-controls { flex-direction: column; align-items: flex-start; }
   .hand-stage { flex-direction: column; }

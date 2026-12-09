@@ -20,6 +20,27 @@ import { bindCloseButtons, bindIndexNav, bindSearch, closeOverlay, openOverlay }
    (点击不跳转), 标题为当前语言的 "即将开通". */
 var contactInfo = { whatsapp_number: "", telegram_username: "" };
 
+/* 各区块的 hash: 切到其中任何一个都可能要看最新数据. */
+var SECTION_HASHES = ["", "#home", "#looks", "#materials", "#scenes", "#about", "#madeByHand"];
+var lastRefreshAt = 0;
+var refreshTimer = null;
+
+function markRefreshed() { lastRefreshAt = Date.now(); }
+
+/* 防抖刷新: 短时间内的多次触发只刷最后一次. */
+function refreshSoon(delayMs) {
+  if (refreshTimer !== null) { clearTimeout(refreshTimer); }
+  refreshTimer = setTimeout(function () {
+    refreshTimer = null;
+    refreshAll().then(function () { saveBag(); markRefreshed(); });
+  }, delayMs);
+}
+
+/* 只有数据过期 (>60 秒) 或快照缺失时才刷. */
+function refreshIfStale() {
+  if (Date.now() - lastRefreshAt > 60000 || getLooks().length === 0) { refreshSoon(0); }
+}
+
 function applyContactLinks() {
   var dict = I18N[getLang()] || I18N.en;
   setContactLink("whatsapp", String(contactInfo.whatsapp_number || "").replace(/[^\d]/g, ""),
@@ -74,23 +95,24 @@ document.addEventListener("DOMContentLoaded", function () {
     $("materials").scrollIntoView({ behavior: "smooth" });
   });
   /* 首屏即从接口拉最新数据渲染; 造型快照更新后购物袋按新价重算. */
-  initRender(openQuickView, saveBag).then(function () { refreshBag(); });
+  initRender(openQuickView, saveBag).then(function () { refreshBag(); markRefreshed(); });
   saveBag();
 
-  /* 数据一致性: 每次切回页面、切回 Looks / 首页时都重新请求接口,
-     不复用旧快照. 管理后台发布/删除后也可直接调用
+  /* 数据一致性: 切回页面、切到各区块时重新请求接口, 不复用旧快照.
+     visibilitychange 防抖 800ms (快速来回切不连刷); hash 变化只在
+     数据过期 (>60 秒) 或快照缺失时才刷 —— 点 Index 回 #home 不再
+     每次都拉 4 个接口. 管理后台发布/删除后也可直接调用
      window.OBVERSE.refreshLooks() / refreshAll() / renderAll(snapshot). */
   window.OBVERSE = {
     refreshLooks: refreshLooks, refreshAll: refreshAll, renderAll: renderAll,
+    refreshBag: refreshBag,
     getLooks: getLooks, getMaterials: getMaterials,
   };
   document.addEventListener("visibilitychange", function () {
-    if (!document.hidden) { refreshAll().then(function () { saveBag(); }); }
+    if (!document.hidden) { refreshSoon(800); }
   });
   window.addEventListener("hashchange", function () {
-    if (location.hash === "#looks" || location.hash === "#home" || location.hash === "") {
-      refreshAll().then(function () { saveBag(); });
-    }
+    if (SECTION_HASHES.indexOf(location.hash) !== -1) { refreshIfStale(); }
   });
 
   /* 顶栏按钮接线 */

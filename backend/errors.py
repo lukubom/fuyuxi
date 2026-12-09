@@ -19,9 +19,12 @@ class ApiError(Exception):
         self.data = data
 
 
-def ok(data, message: str = "ok"):
-    """成功响应封装: {"code": 0, "message": "ok", "data": ...}."""
-    return jsonify({"code": 0, "message": message, "data": data}), 200
+def ok(data, message: str = "ok", status: int = 200):
+    """成功响应封装: {"code": 0, "message": "ok", "data": ...}.
+
+    status 默认为 200; 新建资源时调用方传 201.
+    """
+    return jsonify({"code": 0, "message": message, "data": data}), status
 
 
 def error_response(status: int, message: str, data=None):

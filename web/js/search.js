@@ -6,6 +6,7 @@
 
 import { $, $all } from "./dom.js";
 import { I18N, getLang } from "./i18n.js";
+import { looksReady, materialsReady } from "./render.js";
 
 function t(key) {
   var dict = I18N[getLang()] || I18N.en;
@@ -28,12 +29,20 @@ export function bindIndexNav() {
 }
 
 /* 搜索: 只读调用方传入的当前快照 (getLooks/getMaterials 每次取最新),
-   按造型名 / 面料 / 换色名 / 描述搜; 无结果时显示明确的空状态. */
+   按造型名 / 面料 / 换色名 / 描述搜; 快照未到时显示加载中 (不说
+   "没有结果"), 无结果时显示明确的空状态. 输入防抖 200ms; Esc 关闭搜索. */
 export function bindSearch(getLooks, getMaterials, onSelectLook, onSelectMaterial) {
-  $("searchInput").addEventListener("input", function () {
-    var q = $("searchInput").value.trim().toLowerCase();
-    var box = $("searchResults"); box.innerHTML = "";
+  var input = $("searchInput");
+  var box = $("searchResults");
+  var timer = null;
+  function run() {
+    var q = input.value.trim().toLowerCase();
+    box.innerHTML = "";
     if (!q) { return; }
+    if (!looksReady() || !materialsReady()) {
+      box.innerHTML = '<p class="status-note">' + t("loading") + "</p>";
+      return;
+    }
     getLooks().filter(function (l) {
       var colourways = (l.colourways || []).map(function (cw) { return cw.name; }).join(" ");
       return (l.name + " " + l.material + " " + colourways + " " + l.description).toLowerCase().includes(q);
@@ -59,6 +68,17 @@ export function bindSearch(getLooks, getMaterials, onSelectLook, onSelectMateria
     });
     if (!box.children.length) {
       box.innerHTML = '<p class="status-note">' + t("noResults") + "</p>";
+    }
+  }
+  input.addEventListener("input", function () {
+    if (timer !== null) { clearTimeout(timer); }
+    timer = setTimeout(run, 200);
+  });
+  input.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      input.value = "";
+      box.innerHTML = "";
+      closeOverlay("searchOverlay");
     }
   });
 }

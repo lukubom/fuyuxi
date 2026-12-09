@@ -2,8 +2,10 @@
 # fuyuxi 一键环境安装 (Ubuntu / macOS)
 # 用法: ./scripts/setup.sh            检查每一项依赖, 缺失的就安装
 #       ./scripts/setup.sh --check    只检查不安装, 缺失时退出码为 1
-# 规则: 有就用, 没有就装; 任何一步失败都直接退出并报出失败的步骤名.
-# 首选部署方式是 Docker: cp .env.example .env 后 docker compose up -d
+# 规则: 有就用, 没有就装; 各步骤失败时记为 [FAILED] 并继续往下检查,
+# 最后汇总时退出码为 1 (不是第一步失败就立刻退出), 汇总里列出
+# 所有失败的步骤. (set -u 但不用 set -e, 正是为了聚合失败。)
+# 首选部署方式是 Docker: cp -n .env.example .env 后 docker compose up -d
 # (见 README.md); 本脚本负责无 Docker 时的手动本地环境 (Python + Go
 # + 虚拟环境 + .env), MySQL 8 需自备 (见 docs/environment.md).
 set -uo pipefail
@@ -26,11 +28,71 @@ OS="$(uname -s)"
 has_apt() { command -v apt-get >/dev/null 2>&1; }
 has_brew() { command -v brew >/dev/null 2>&1; }
 
-apt_install() { sudo apt-get update -qq && sudo apt-get install -y "$@"; }
+# apt-get update 整个脚本只跑一次 (多次调用 apt_install 也不重复 update).
+APT_UPDATED=0
+apt_install() {
+  if [ "$APT_UPDATED" = 0 ]; then
+    sudo apt-get update -qq || true
+    APT_UPDATED=1
+  fi
+  sudo apt-get install -y "$@"
+}
 
 # 版本比较: ver_ge "3.12.3" "3.9" 为真时返回 0.
+# 纯 awk 实现, 不依赖 GNU sort -V (macOS 自带 BSD sort 没有 -V).
 ver_ge() {
-  [ "$(printf '%s\n%s\n' "$2" "$1" | sort -V | head -n1)" = "$2" ]
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    na = split(a, av, "."); nb = split(b, bv, ".")
+    n = na > nb ? na : nb
+    for (i = 1; i <= n; i++) {
+      x = (i <= na && av[i] != "") ? av[i] + 0 : 0
+      y = (i <= nb && bv[i] != "") ? bv[i] + 0 : 0
+      if (x > y) exit 0
+      if (x < y) exit 1
+    }
+    exit 0
+  }'
+}
+
+# shell 启动文件: Darwin 默认 zsh 读 ~/.zshrc (不读 ~/.profile),
+# Linux 用 ~/.profile. 写 PATH 前先去重, 避免重复追加.
+shell_rc_file() {
+  if [ "$OS" = "Darwin" ]; then printf '%s' "$HOME/.zshrc"; else printf '%s' "$HOME/.profile"; fi
+}
+ensure_shell_path() {
+  local dir="$1" rc
+  rc="$(shell_rc_file)"
+  if grep -qsF "$dir" "$rc" 2>/dev/null; then return 0; fi
+  printf '%s\n' "export PATH=\$PATH:$dir" >> "$rc"
+}
+
+# sha256_of: 输出文件的 SHA-256 (Linux 用 sha256sum, macOS 用 shasum).
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | awk '{print $1}'
+  else
+    shasum -a 256 "$1" | awk '{print $1}'
+  fi
+}
+
+# verify_go_tarball: 按 go.dev 官方 JSON API 的 SHA-256 校验下载的 Go 包.
+# (go.dev 不再提供 .sha256 文件, 校验和只能从
+# https://go.dev/dl/?mode=json&include=all 取。)
+# 校验失败返回 1, 调用方不得安装、不得删旧版 /usr/local/go。
+verify_go_tarball() {
+  local tarball="$1" json expected actual
+  json="$(curl -fsSL 'https://go.dev/dl/?mode=json&include=all')" || return 1
+  expected="$(printf '%s' "$json" | python3 -c 'import json,sys
+for rel in json.load(sys.stdin):
+    for f in rel.get("files", []):
+        if f.get("filename") == sys.argv[1]:
+            print(f["sha256"]); raise SystemExit(0)' "$tarball" 2>/dev/null || true)"
+  if [ -z "$expected" ]; then
+    expected="$(printf '%s' "$json" | sed -n "s/.*\"filename\": *\"$tarball\"[^}]*\"sha256\": *\"\([0-9a-f]*\)\".*/\1/p" | head -n1)"
+  fi
+  [ -n "$expected" ] || return 1
+  actual="$(sha256_of "$tarball")"
+  [ "$actual" = "$expected" ]
 }
 
 # ---------- 0. Docker (首选部署方式, 有则提示, 没有也不失败) ----------
@@ -95,17 +157,29 @@ if [ "$GO_OK" = 0 ]; then
   elif [ "$OS" = "Darwin" ] && has_brew; then
     brew install go && step_installed "go" || step_failed "go 安装失败"
   elif has_apt; then
-    cd /tmp
-    if curl -fsSL -o "$GO_TARBALL" "https://go.dev/dl/$GO_TARBALL"; then
-      sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "$GO_TARBALL" \
-        && export PATH="$PATH:/usr/local/go/bin" \
-        && grep -q '/usr/local/go/bin' ~/.profile 2>/dev/null \
-        || echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.profile
-      step_installed "go $GO_VERSION (已写入 ~/.profile, 重开终端生效)"
-    else
-      step_failed "go 下载失败, 请手动安装: https://go.dev/dl/"
-    fi
-    cd - >/dev/null
+    # 子 shell 里下载安装: 任何一步失败都不影响当前目录.
+    # 顺序是下载 -> 校验 SHA-256 -> 通过后才删旧版 /usr/local/go 再解压;
+    # 下载失败或校验失败都只报 [FAILED], 不报 [INSTALLED], 旧版原样保留.
+    (
+      cd /tmp || exit 1
+      if ! curl -fsSL -o "$GO_TARBALL" "https://go.dev/dl/$GO_TARBALL"; then
+        echo "[FAILED]    go 下载失败, 请手动安装: https://go.dev/dl/"
+        exit 1
+      fi
+      if ! verify_go_tarball "$GO_TARBALL"; then
+        echo "[FAILED]    go 下载校验失败 (SHA-256 不符, 可能下载不完整), 未安装, 旧版未动; 请重跑 setup.sh 或手动安装: https://go.dev/dl/"
+        exit 1
+      fi
+      if sudo rm -rf /usr/local/go && sudo tar -C /usr/local -xzf "$GO_TARBALL"; then
+        export PATH="$PATH:/usr/local/go/bin"
+        ensure_shell_path "/usr/local/go/bin"
+        echo "[INSTALLED] go $GO_VERSION (PATH 已写入 $(shell_rc_file), 重开终端生效)"
+        exit 0
+      else
+        echo "[FAILED]    go 安装失败 (解压 /usr/local/go 出错)"
+        exit 1
+      fi
+    ) || FAILED=1
   else
     step_failed "go >= 1.21 未找到, 请手动安装: https://go.dev/dl/"
   fi
@@ -120,6 +194,14 @@ fi
 if [ "$CHECK_ONLY" = 1 ]; then
   if [ -d ".venv" ] && [ -x ".venv/bin/python" ]; then
     step_ok ".venv 已存在"
+    # 只检查存在不够: 逐个确认包真装上了 (pip show)。
+    for pkg in Flask python-dotenv mysql-connector-python gunicorn pytest; do
+      if .venv/bin/pip show "$pkg" >/dev/null 2>&1; then
+        step_ok "pip show $pkg"
+      else
+        step_failed "Python 依赖缺失: $pkg (重跑 ./scripts/setup.sh 安装)"
+      fi
+    done
   else
     step_missing ".venv 不存在 (安装时会创建)"
     FAILED=1
@@ -141,6 +223,16 @@ fi
 # ---------- 5. Go 构建验证 (证明工具链 + 模块可用) ----------
 if [ "$CHECK_ONLY" = 1 ]; then
   if [ -f "go.mod" ]; then step_ok "go.mod 已就绪 (无外部依赖, 仅标准库)"; fi
+  # --check 不是只看文件在不在: 真跑一次 go build, 编过才算通过.
+  if command -v go >/dev/null 2>&1; then
+    TMP_BUILD="$(mktemp -d)"
+    if go build -o "$TMP_BUILD/media-server" ./cmd/media-server >/dev/null 2>&1; then
+      step_ok "go build ./cmd/media-server"
+    else
+      step_failed "go build ./cmd/media-server 失败"
+    fi
+    rm -rf "$TMP_BUILD"
+  fi
 else
   if [ "$FAILED" = 0 ]; then
     export PATH="$PATH:/usr/local/go/bin"
@@ -153,11 +245,19 @@ fi
 # ---------- 6. .env (不存在则从示例复制; 生产密钥需自行填) ----------
 if [ -f ".env" ]; then
   step_ok ".env 已存在"
+  # 扫占位符: 含 change-me 的 .env 上生产就是裸奔, --check 直接判失败.
+  if grep -q "change-me" .env 2>/dev/null; then
+    if [ "$CHECK_ONLY" = 1 ]; then
+      step_failed ".env 仍含占位符 change-me, 请填真实值后再部署"
+    else
+      echo "[WARN]      .env 仍含占位符 change-me, 生产环境请填真实值"
+    fi
+  fi
 elif [ "$CHECK_ONLY" = 1 ]; then
   step_missing ".env 不存在 (安装时会从 .env.example 复制)"
   FAILED=1
 else
-  cp .env.example .env && step_installed ".env (已从 .env.example 复制, 生产环境请填真实 SECRET_KEY)" \
+  cp -n .env.example .env && step_installed ".env (已从 .env.example 复制, 生产环境请填真实 SECRET_KEY)" \
     || step_failed ".env 复制失败"
 fi
 

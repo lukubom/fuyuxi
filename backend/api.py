@@ -14,6 +14,8 @@ from .errors import ApiError, error_response, ok
 from .services import (
     add_to_bag,
     check_go_media,
+    clear_bag,
+    delete_bag_item,
     get_craft_steps,
     get_dyes,
     get_looks,
@@ -95,3 +97,15 @@ def add_to_bag_route():
     if not isinstance(payload, dict):
         raise ApiError(400, "Request body must be a JSON object.")
     return ok(add_to_bag(payload), "Added to bag.")
+
+
+@api_bp.route("/bag/<int:item_id>", methods=["DELETE"])
+def delete_bag_item_route(item_id):
+    """DELETE /api/bag/<id>: 删除购物袋里的一条, 返回删除后的购物袋."""
+    return ok(delete_bag_item(item_id), "Removed from bag.")
+
+
+@api_bp.route("/bag", methods=["DELETE"])
+def clear_bag_route():
+    """DELETE /api/bag: 清空购物袋, 返回空列表."""
+    return ok(clear_bag(), "Bag cleared.")

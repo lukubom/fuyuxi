@@ -21,7 +21,8 @@ logger = logging.getLogger(__name__)
 DB_CONNECT_MAX_ATTEMPTS = 10
 DB_CONNECT_RETRY_SECONDS = 3
 
-SCHEMA = """
+SCHEMA = [
+    """
 CREATE TABLE IF NOT EXISTS looks (
     id VARCHAR(64) PRIMARY KEY COMMENT '造型唯一标识 (英文 slug, 如 xiangyunsha; URL 与接口共用)',
     name VARCHAR(255) NOT NULL COMMENT '造型名称',
@@ -37,7 +38,9 @@ CREATE TABLE IF NOT EXISTS looks (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间 (自动更新)',
     KEY idx_looks_status (status)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
 CREATE TABLE IF NOT EXISTS colourways (
     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '换色自增主键',
     look_id VARCHAR(64) NOT NULL COMMENT '所属造型 id (外键, 删造型时级联删除)',
@@ -48,7 +51,9 @@ CREATE TABLE IF NOT EXISTS colourways (
         ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间 (自动更新)',
     KEY idx_colourways_look_id (look_id),
     FOREIGN KEY (look_id) REFERENCES looks(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
 CREATE TABLE IF NOT EXISTS materials (
     id VARCHAR(64) PRIMARY KEY COMMENT '面料唯一标识 (英文 slug)',
     name VARCHAR(255) NOT NULL COMMENT '面料名称',
@@ -58,7 +63,9 @@ CREATE TABLE IF NOT EXISTS materials (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间 (自动更新)'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
 CREATE TABLE IF NOT EXISTS dyes (
     id VARCHAR(64) PRIMARY KEY COMMENT '染料唯一标识 (英文 slug)',
     name VARCHAR(255) NOT NULL COMMENT '染料名称',
@@ -66,7 +73,9 @@ CREATE TABLE IF NOT EXISTS dyes (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间 (自动更新)'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
 CREATE TABLE IF NOT EXISTS craft_steps (
     id VARCHAR(64) PRIMARY KEY COMMENT '工艺步骤唯一标识 (英文 slug)',
     name VARCHAR(255) NOT NULL COMMENT '工艺名称',
@@ -75,7 +84,9 @@ CREATE TABLE IF NOT EXISTS craft_steps (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间 (自动更新)'
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
 CREATE TABLE IF NOT EXISTS bag_items (
     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '购物袋条目自增主键',
     look_id VARCHAR(64) NOT NULL COMMENT '造型 id (外键, 删造型时级联删除)',
@@ -87,8 +98,12 @@ CREATE TABLE IF NOT EXISTS bag_items (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
         ON UPDATE CURRENT_TIMESTAMP COMMENT '最后更新时间 (自动更新)',
     KEY idx_bag_items_look_id (look_id),
+    UNIQUE KEY uq_bag_items_variant (look_id, colourway, size),
+    CONSTRAINT chk_bag_items_qty CHECK (qty BETWEEN 1 AND 99),
     FOREIGN KEY (look_id) REFERENCES looks(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+    """
 CREATE TABLE IF NOT EXISTS look_regions (
     id INT AUTO_INCREMENT PRIMARY KEY COMMENT '区域自增主键',
     look_id VARCHAR(64) NOT NULL COMMENT '所属造型 id (外键, 删造型时级联删除)',
@@ -112,15 +127,17 @@ CREATE TABLE IF NOT EXISTS look_regions (
     CONSTRAINT chk_look_regions_h CHECK (h >= 0 AND h <= 100),
     FOREIGN KEY (look_id) REFERENCES looks(id) ON DELETE CASCADE,
     FOREIGN KEY (colourway_id) REFERENCES colourways(id) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-"""
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+""",
+]
 
 
 class _Cursor:
     """mysql-connector 游标的薄包装: execute() 返回它, 再调 fetch* 取行.
 
     行以字典方式访问 (dictionary=True), 服务层继续用 row["列名"] 取值,
-    与原来一致.
+    与原来一致. 游标由连接独占复用 (_Connection 只持有一个游标),
+    close() 是空操作: 真正的关闭在连接关闭时做.
     """
 
     def __init__(self, cursor) -> None:  # noqa: ANN001
@@ -140,8 +157,7 @@ class _Cursor:
         return self._cursor.lastrowid
 
     def close(self) -> None:
-        """关闭底层游标."""
-        self._cursor.close()
+        """空操作: 游标归连接所有, 连接关闭时才关 (见 _Connection)."""
 
 
 class _Connection:
@@ -149,22 +165,35 @@ class _Connection:
 
     execute(sql, params) 用 %s 占位符 (MySQL 方言);
     commit() 提交; close() 关闭游标与连接.
+    每个连接只持有一个游标并复用: 旧游标不再逐条新建、永不关闭,
+    每次 execute 前先排空上一条语句未读完的结果, 连接关闭时统一关.
     """
 
     def __init__(self, connection) -> None:  # noqa: ANN001
         self._connection = connection
-        self._cursors: list = []
+        self._cursor = None
 
     def execute(self, sql: str, params=()) -> _Cursor:
         """执行一条 SQL, 返回可 fetch 的游标包装."""
-        cursor = self._connection.cursor(dictionary=True)
-        self._cursors.append(cursor)
-        cursor.execute(sql, params)
-        return _Cursor(cursor)
+        if self._cursor is None:
+            self._cursor = self._connection.cursor(dictionary=True)
+        else:
+            # 上一条语句如有未读完的结果 (如 fetchone 后还剩行),
+            # 先排空, 否则复用游标会报 "Unread result found".
+            try:
+                self._cursor.fetchall()
+            except Exception:  # noqa: BLE001, S110
+                pass
+        self._cursor.execute(sql, params)
+        return _Cursor(self._cursor)
 
-    def executescript(self, script: str) -> None:
-        """按分号拆开多条建表语句逐条执行 (建表用)."""
-        for statement in script.split(";"):
+    def executescript(self, statements) -> None:
+        """逐条执行建表语句 (建表用).
+
+        statements 是语句列表 (见 SCHEMA): 一条一条执行, 不按分号
+        切分字符串, COMMENT 里含分号也不会切错.
+        """
+        for statement in statements:
             statement = statement.strip()
             if statement:
                 self.execute(statement)
@@ -178,13 +207,13 @@ class _Connection:
         self._connection.rollback()
 
     def close(self) -> None:
-        """关闭全部游标与连接."""
-        for cursor in self._cursors:
+        """关闭游标与连接."""
+        if self._cursor is not None:
             try:
-                cursor.close()
+                self._cursor.close()
             except Exception:  # noqa: BLE001, S110
                 pass
-        self._cursors.clear()
+            self._cursor = None
         self._connection.close()
 
 
@@ -241,7 +270,9 @@ def init_db() -> None:
     """建库建表 (不存在时才建), 可重复调用.
 
     MySQL 刚启动时可能还没就绪 (Docker 里 depends_on 只保证容器
-    健康检查通过后才起 app, 但仍可能有竞态), 这里最多重试 30 秒.
+    健康检查通过后才起 app, 但仍可能有竞态), 建库与建表整个流程
+    都在重试循环里, 最多重试 30 秒. 某次尝试中途失败时先关掉
+    当次的连接 (可能已断), 再睡一会儿重试.
     """
     config = current_app.config["FUYUXI_CONFIG"]
     params = config.mysql_params
@@ -249,20 +280,20 @@ def init_db() -> None:
     for attempt in range(1, DB_CONNECT_MAX_ATTEMPTS + 1):
         try:
             _ensure_database(params)
-            break
+            db = get_db()
+            db.executescript(SCHEMA)
+            db.commit()
+            return
         except mysql.connector.Error as exc:
             last_error = exc
             logger.warning(
                 "MySQL not ready yet (attempt %d/%d): %s",
                 attempt, DB_CONNECT_MAX_ATTEMPTS, exc.msg,
             )
+            close_db()
             if attempt < DB_CONNECT_MAX_ATTEMPTS:
                 time.sleep(DB_CONNECT_RETRY_SECONDS)
-    else:
-        raise last_error
-    db = get_db()
-    db.executescript(SCHEMA)
-    db.commit()
+    raise last_error
 
 
 def seed_db() -> dict:
@@ -277,47 +308,52 @@ def seed_db() -> dict:
 
     db = get_db()
     inserted = {"looks": 0, "materials": 0, "dyes": 0, "craft_steps": 0}
-    if db.execute("SELECT COUNT(*) AS total FROM looks").fetchone()["total"] == 0:
-        for order, look in enumerate(LOOKS):
-            db.execute(
-                "INSERT INTO looks (id, name, material, description,"
-                " price_usd, season, image, sort_order, status)"
-                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'published')",
-                (look["id"], look["name"], look["material"],
-                 look["description"], look["price_usd"], look["season"],
-                 look["image"], order),
-            )
-            for colourway in look["colourways"]:
+    try:
+        if db.execute("SELECT COUNT(*) AS total FROM looks").fetchone()["total"] == 0:
+            for order, look in enumerate(LOOKS):
                 db.execute(
-                    "INSERT INTO colourways (look_id, name, image)"
-                    " VALUES (%s, %s, %s)",
-                    (look["id"], colourway["name"], colourway["image"]),
+                    "INSERT IGNORE INTO looks (id, name, material, description,"
+                    " price_usd, season, image, sort_order, status)"
+                    " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'published')",
+                    (look["id"], look["name"], look["material"],
+                     look["description"], look["price_usd"], look["season"],
+                     look["image"], order),
                 )
-            inserted["looks"] += 1
-    if db.execute("SELECT COUNT(*) AS total FROM materials").fetchone()["total"] == 0:
-        for order, material in enumerate(MATERIALS):
-            db.execute(
-                "INSERT INTO materials (id, name, description, image, sort_order)"
-                " VALUES (%s, %s, %s, %s, %s)",
-                (material["id"], material["name"],
-                 material["description"], material["image"], order),
-            )
-            inserted["materials"] += 1
-    if db.execute("SELECT COUNT(*) AS total FROM dyes").fetchone()["total"] == 0:
-        for order, dye in enumerate(DYES):
-            db.execute(
-                "INSERT INTO dyes (id, name, sort_order) VALUES (%s, %s, %s)",
-                (dye["id"], dye["name"], order),
-            )
-            inserted["dyes"] += 1
-    if db.execute("SELECT COUNT(*) AS total FROM craft_steps").fetchone()["total"] == 0:
-        for order, step in enumerate(CRAFT_STEPS):
-            db.execute(
-                "INSERT INTO craft_steps (id, name, `step`, sort_order)"
-                " VALUES (%s, %s, %s, %s)",
-                (step["id"], step["name"], step["step"], order),
-            )
-            inserted["craft_steps"] += 1
-    db.commit()
+                for colourway in look["colourways"]:
+                    db.execute(
+                        "INSERT IGNORE INTO colourways (look_id, name, image)"
+                        " VALUES (%s, %s, %s)",
+                        (look["id"], colourway["name"], colourway["image"]),
+                    )
+                inserted["looks"] += 1
+        if db.execute("SELECT COUNT(*) AS total FROM materials").fetchone()["total"] == 0:
+            for order, material in enumerate(MATERIALS):
+                db.execute(
+                    "INSERT IGNORE INTO materials (id, name, description, image, sort_order)"
+                    " VALUES (%s, %s, %s, %s, %s)",
+                    (material["id"], material["name"],
+                     material["description"], material["image"], order),
+                )
+                inserted["materials"] += 1
+        if db.execute("SELECT COUNT(*) AS total FROM dyes").fetchone()["total"] == 0:
+            for order, dye in enumerate(DYES):
+                db.execute(
+                    "INSERT IGNORE INTO dyes (id, name, sort_order) VALUES (%s, %s, %s)",
+                    (dye["id"], dye["name"], order),
+                )
+                inserted["dyes"] += 1
+        if db.execute("SELECT COUNT(*) AS total FROM craft_steps").fetchone()["total"] == 0:
+            for order, step in enumerate(CRAFT_STEPS):
+                db.execute(
+                    "INSERT IGNORE INTO craft_steps (id, name, `step`, sort_order)"
+                    " VALUES (%s, %s, %s, %s)",
+                    (step["id"], step["name"], step["step"], order),
+                )
+                inserted["craft_steps"] += 1
+        db.commit()
+    except Exception:
+        db.rollback()
+        logger.exception("seed_db failed, rolled back")
+        raise
     logger.info("seed_db: %s", inserted)
     return inserted
